@@ -51,5 +51,23 @@ describe('AuthCard', () => {
 
     renderWithIntl(<AuthCard icon={Login} title="Crea tu cuenta" />);
     expect(screen.queryByRole('button', { name: 'Volver' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Volver' })).toBeNull();
+  });
+
+  it('links back to the previous address when backHref is given, so pre-hydration clicks work', async () => {
+    const onBack = vi.fn();
+    renderWithIntl(
+      <AuthCard
+        icon={Login}
+        title="Crea tu cuenta como especialista"
+        backHref="/sign-up"
+        onBack={onBack}
+      />,
+    );
+
+    const back = screen.getByRole('link', { name: 'Volver' });
+    expect(back).toHaveAttribute('href', '/sign-up');
+    await userEvent.click(back);
+    expect(onBack).toHaveBeenCalledOnce();
   });
 });

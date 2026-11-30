@@ -1,5 +1,9 @@
 import { useId, type ReactNode } from 'react';
 
+import type { Route } from 'next';
+
+import Link from 'next/link';
+
 import ArrowBack from '@material-symbols/svg-400/rounded/arrow_back.svg?svgr';
 import { useTranslations } from 'next-intl';
 
@@ -15,11 +19,16 @@ export const authSurfaceClass =
 export const authLinkClass =
   'rounded-sm font-semibold text-text-primary underline underline-offset-2 outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50';
 
+const backControlClass =
+  '-ml-2.5 inline-flex size-11 items-center justify-center rounded-full text-text-primary transition-colors duration-fast ease-house outline-none hover:bg-surface-variant focus-visible:ring-3 focus-visible:ring-ring/50';
+
 type AuthCardProps = {
   /** The card's emblem, in the blue-50 circle over the title. */
   icon: IconComponent;
   title: ReactNode;
   description?: ReactNode;
+  /** The address behind, when the step lives in the URL: works before hydration too. */
+  backHref?: Route | undefined;
   /** The step behind, when there is one: the arrow at the card's top left. */
   onBack?: (() => void) | undefined;
   /** The line under the card's content: «¿Ya tienes una cuenta? Inicia sesión». */
@@ -41,6 +50,7 @@ export function AuthCard({
   icon,
   title,
   description,
+  backHref,
   onBack,
   footer,
   headingLevel = 1,
@@ -61,12 +71,33 @@ export function AuthCard({
       )}
     >
       <div className="flex flex-col gap-2.5">
-        {onBack === undefined ? null : (
+        {backHref !== undefined ? (
+          <Link
+            href={backHref}
+            onClick={(event) => {
+              if (
+                onBack &&
+                event.button === 0 &&
+                !event.metaKey &&
+                !event.ctrlKey &&
+                !event.shiftKey &&
+                !event.altKey
+              ) {
+                event.preventDefault();
+                onBack();
+              }
+            }}
+            aria-label={t('back')}
+            className={backControlClass}
+          >
+            <Icon icon={ArrowBack} size={24} />
+          </Link>
+        ) : onBack === undefined ? null : (
           <button
             type="button"
             onClick={onBack}
             aria-label={t('back')}
-            className="-ml-2.5 inline-flex size-11 items-center justify-center rounded-full text-text-primary transition-colors duration-fast ease-house outline-none hover:bg-surface-variant focus-visible:ring-3 focus-visible:ring-ring/50"
+            className={backControlClass}
           >
             <Icon icon={ArrowBack} size={24} />
           </button>

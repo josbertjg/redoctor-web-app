@@ -1,6 +1,11 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 
 import type { Route } from 'next';
 
@@ -91,6 +96,23 @@ export function SignUpFlow(props: SignUpFlowProps) {
   return <SignUpSteps {...props} session={session} onSignedIn={onSignedIn} />;
 }
 
+const roleListeners = new Set<() => void>();
+
+function subscribeRole(listener: () => void) {
+  roleListeners.add(listener);
+  window.addEventListener('popstate', listener);
+  return () => {
+    roleListeners.delete(listener);
+    window.removeEventListener('popstate', listener);
+  };
+}
+
+function notifyRoleChange() {
+  roleListeners.forEach((listener) => {
+    listener();
+  });
+}
+
 function SignUpSteps({
   redirect,
   finishApp,
@@ -106,7 +128,13 @@ function SignUpSteps({
   const queryClient = useQueryClient();
   // Null outside the App Router (a component rendered on its own).
   const searchParams = useSearchParams() as URLSearchParams | null;
-  const role = signUpRoleOf(searchParams?.get('as'));
+  const serverRole = searchParams?.get('as') ?? null;
+  const rawRole = useSyncExternalStore(
+    subscribeRole,
+    () => new URLSearchParams(window.location.search).get('as'),
+    () => serverRole,
+  );
+  const role = signUpRoleOf(rawRole);
   /** The sign-up just ended here: its last word stays whatever `/me` says next. */
   const [finished, setFinished] = useState<SignUpRole | null>(null);
 
@@ -135,6 +163,7 @@ function SignUpSteps({
         '',
         routes.signUp(redirect ?? undefined, next ?? undefined),
       );
+      notifyRoleChange();
     });
   };
 
@@ -266,6 +295,7 @@ function SignUpStep({
   const t = useTranslations();
   const queryClient = useQueryClient();
   const { user } = session;
+  const backHref = routes.signUp(redirect ?? undefined);
   const back = backToRoles
     ? () => {
         chooseRole(null);
@@ -307,6 +337,7 @@ function SignUpStep({
         <CreateAccountStep
           role={plan.role}
           redirect={redirect}
+          backHref={plan.canGoBack ? backHref : undefined}
           onBack={
             plan.canGoBack
               ? () => {
@@ -327,6 +358,7 @@ function SignUpStep({
           icon={Stethoscope}
           title={t('signUp.createTitle.specialist')}
           description={t('signUp.createDescription.specialist')}
+          backHref={backToRoles ? backHref : undefined}
           onBack={back}
         >
           {notice}
@@ -377,6 +409,7 @@ function SignUpStep({
           icon={Person}
           title={title}
           description={description}
+          backHref={backToRoles ? backHref : undefined}
           onBack={back}
         >
           {notice}

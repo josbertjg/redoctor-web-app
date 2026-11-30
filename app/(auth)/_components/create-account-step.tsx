@@ -1,5 +1,7 @@
 'use client';
 
+import type { Route } from 'next';
+
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -34,6 +36,8 @@ type CreateAccountStepProps = {
   role: SignUpRole;
   /** Where the person goes once signed up, for the way to sign in instead. */
   redirect: string | null;
+  /** The address of «¿Quién eres?», when the person chose the role there. */
+  backHref?: Route | undefined;
   /** Back to «¿Quién eres?», when the person chose the role there. */
   onBack?: (() => void) | undefined;
   onSignedIn: (user: SessionUser, provider: AuthProvider) => void;
@@ -48,6 +52,7 @@ type CreateAccountStepProps = {
 export function CreateAccountStep({
   role,
   redirect,
+  backHref,
   onBack,
   onSignedIn,
 }: CreateAccountStepProps) {
@@ -59,6 +64,7 @@ export function CreateAccountStep({
       icon={role === 'patient' ? Person : Stethoscope}
       title={t(`signUp.createTitle.${role}`)}
       description={t(`signUp.createDescription.${role}`)}
+      backHref={backHref}
       onBack={onBack}
       footer={
         <p>

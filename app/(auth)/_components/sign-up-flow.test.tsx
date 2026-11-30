@@ -203,14 +203,36 @@ describe('SignUpFlow', () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it('keeps the role in the address, and goes back to the roles', async () => {
+  it('keeps the role in the address, and goes back to the roles for both patient and specialist', async () => {
     window.history.replaceState(null, '', '/sign-up?as=patient');
-    renderFlow(stranger);
+    const view = renderFlow(stranger);
 
     expect(
       screen.getByRole('heading', { name: 'Crea tu cuenta como paciente' }),
     ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Volver' }));
+    const patientBack = screen.getByRole('link', { name: 'Volver' });
+    expect(patientBack).toHaveAttribute('href', '/sign-up');
+    await userEvent.click(patientBack);
+
+    expect(window.location.search).toBe('');
+    expect(
+      screen.getByRole('heading', { name: '¿Quién eres?' }),
+    ).toBeInTheDocument();
+    view.unmount();
+
+    window.history.replaceState(null, '', '/sign-up?as=specialist');
+    // Simulate clicking before Next.js's AppRouter effect patches pushState.
+    vi.spyOn(window.history, 'pushState').mockImplementation((...args) => {
+      pushState(...args);
+    });
+    renderFlow(stranger);
+
+    expect(
+      screen.getByRole('heading', { name: 'Crea tu cuenta como especialista' }),
+    ).toBeInTheDocument();
+    const specialistBack = screen.getByRole('link', { name: 'Volver' });
+    expect(specialistBack).toHaveAttribute('href', '/sign-up');
+    await userEvent.click(specialistBack);
 
     expect(window.location.search).toBe('');
     expect(
@@ -225,6 +247,7 @@ describe('SignUpFlow', () => {
       screen.getByRole('heading', { name: 'Crea tu cuenta como paciente' }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Volver' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Volver' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Inicia sesión' })).toHaveAttribute(
       'href',
       '/sign-in?redirect=%2Fi%2Ftok',

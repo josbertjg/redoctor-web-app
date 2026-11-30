@@ -78,7 +78,7 @@ test('the sign-up lets a stranger create the account right there, keeping the in
   expect(await auditAccessibility(page)).toEqual([]);
 });
 
-test('a specialist starts the sign-up from «¿Quién eres?», on the address', async ({
+test('a specialist starts the sign-up from «¿Quién eres?», on the address, and Volver returns to it', async ({
   page,
 }) => {
   await page.goto('/sign-up');
@@ -92,7 +92,10 @@ test('a specialist starts the sign-up from «¿Quién eres?», on the address', 
       name: 'Crea tu cuenta como especialista',
     }),
   ).toBeVisible();
-  await page.goBack();
+  const back = page.getByRole('link', { name: 'Volver' });
+  await expect(back).toHaveAttribute('href', '/sign-up');
+  await back.click();
+  await expect(page).toHaveURL(/\/sign-up$/);
   await expect(
     page.getByRole('heading', { level: 1, name: '¿Quién eres?' }),
   ).toBeVisible();

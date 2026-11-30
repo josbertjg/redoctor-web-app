@@ -10,19 +10,23 @@ import { instagramUrl, siteContacts } from '@/app/lib/site';
 import { supportChannels, type SupportContact } from '@/app/lib/support';
 
 import { Logo } from '@/app/ui/logo';
+import { MailLink } from '@/app/ui/mail-link';
 
 const linkClass =
   'rounded-sm underline-offset-4 transition-colors duration-fast ease-house outline-none hover:underline focus-visible:ring-3 focus-visible:ring-white-50/70';
 
 const contactId = 'footer-contact';
 
-type Contact = {
-  key: string;
-  href: string;
-  /** Opens elsewhere (WhatsApp, Instagram): a new tab. */
-  external: boolean;
-  content: ReactNode;
-};
+type Contact =
+  | { kind: 'email'; key: 'email' }
+  | {
+      kind: 'link';
+      key: string;
+      href: string;
+      /** Opens elsewhere (WhatsApp, Instagram): a new tab. */
+      external: boolean;
+      content: ReactNode;
+    };
 
 /*
  * The footer (Figma): the brand line, the contact channels and the legal
@@ -40,13 +44,9 @@ export function LandingFooter({ support }: { support: SupportContact }) {
   // The message says nothing about the person: the link passes through wa.me.
   const channels = supportChannels(support, t('whatsappMessage'));
   const contacts: Contact[] = [
-    {
-      key: 'email',
-      href: `mailto:${siteContacts.email}`,
-      external: false,
-      content: siteContacts.email,
-    },
-    ...channels.whatsapp.map((channel) => ({
+    { kind: 'email', key: 'email' },
+    ...channels.whatsapp.map((channel): Contact => ({
+      kind: 'link',
       key: `whatsapp:${channel.number}`,
       href: channel.href,
       external: true,
@@ -56,13 +56,15 @@ export function LandingFooter({ support }: { support: SupportContact }) {
         </>
       ),
     })),
-    ...channels.phones.map((channel) => ({
+    ...channels.phones.map((channel): Contact => ({
+      kind: 'link',
       key: `call:${channel.number}`,
       href: channel.href,
       external: false,
       content: channel.number,
     })),
     {
+      kind: 'link',
       key: 'instagram',
       href: instagramUrl(siteContacts.instagram),
       external: true,
@@ -92,15 +94,23 @@ export function LandingFooter({ support }: { support: SupportContact }) {
                 />
               ) : null}
               <li>
-                <a
-                  href={contact.href}
-                  {...(contact.external
-                    ? { target: '_blank', rel: 'noopener noreferrer' }
-                    : {})}
-                  className={linkClass}
-                >
-                  {contact.content}
-                </a>
+                {contact.kind === 'email' ? (
+                  <MailLink
+                    local={siteContacts.emailLocal}
+                    domain={siteContacts.emailDomain}
+                    className={linkClass}
+                  />
+                ) : (
+                  <a
+                    href={contact.href}
+                    {...(contact.external
+                      ? { target: '_blank', rel: 'noopener noreferrer' }
+                      : {})}
+                    className={linkClass}
+                  >
+                    {contact.content}
+                  </a>
+                )}
               </li>
             </Fragment>
           ))}

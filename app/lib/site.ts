@@ -16,9 +16,24 @@ export const isIndexable = env.NEXT_PUBLIC_APP_ENV === 'production';
  * not here: they are the support lines the API publishes (REDOC-357).
  */
 export const siteContacts = {
+  emailLocal: 'gerencia',
+  emailDomain: 'redoctorapp.com',
   email: 'gerencia@redoctorapp.com',
   instagram: 'redoctorapp',
 } as const;
+
+/**
+ * Splits a real email into its two halves (rejecting `[placeholder]` tokens)
+ * so server components never emit `mailto:` or `local@domain` in raw HTML,
+ * keeping Cloudflare Scrape Shield from mutating SSR output (`email-decode`).
+ */
+export function splitEmail(
+  value: string,
+): { local: string; domain: string } | null {
+  const match = /^([^\s@[\]]+)@([^\s@[\]]+\.[^\s@[\]]+)$/.exec(value);
+  if (!match?.[1] || !match[2]) return null;
+  return { local: match[1], domain: match[2] };
+}
 
 export const instagramUrl = (handle: string) =>
   `https://www.instagram.com/${handle}`;

@@ -124,13 +124,19 @@ describe('HomePage', () => {
     ).toBeVisible();
   });
 
-  it('keeps the mockup’s plans while the API answers them to specialists only', async () => {
+  it('keeps the mockup’s plans while the API answers them to specialists only, exposing each full monthly price to screen readers', async () => {
     await renderHome();
 
     expect(
       screen.getByRole('heading', { level: 3, name: 'Plan Profesional' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Recomendado')).toBeInTheDocument();
+    expect(screen.getByText('$ 19,99 al mes')).toHaveClass('sr-only');
+    expect(screen.getByText('$ 36,99 al mes')).toHaveClass('sr-only');
+    expect(screen.getByText('$ 76,99 al mes')).toHaveClass('sr-only');
+    for (const label of screen.getAllByText('al mes')) {
+      expect(label).toHaveAttribute('aria-hidden', 'true');
+    }
     const buttons = screen.getAllByRole('link', { name: 'Seleccionar plan' });
     expect(buttons).toHaveLength(3);
     for (const button of buttons) {

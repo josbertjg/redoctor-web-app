@@ -1,7 +1,12 @@
+import { renderToString } from 'react-dom/server';
+
 import { screen, within } from '@testing-library/react';
 import { axe } from 'jest-axe';
+import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 
+import { defaultLocale, timeZone } from '@/app/lib/i18n/config';
+import messages from '@/app/lib/i18n/messages/es.json';
 import { noSupport } from '@/app/lib/support';
 
 import { renderWithIntl } from '@/tests/render';
@@ -55,5 +60,20 @@ describe('LandingFooter', () => {
         .getAllByRole('link')
         .map((link) => link.textContent),
     ).toEqual(['gerencia@redoctorapp.com', '@redoctorapp']);
+  });
+
+  it('keeps mailto: and @redoctorapp.com out of server HTML so Cloudflare never injects email-decode.min.js', () => {
+    const html = renderToString(
+      <NextIntlClientProvider
+        locale={defaultLocale}
+        timeZone={timeZone}
+        messages={messages}
+      >
+        <LandingFooter support={support} />
+      </NextIntlClientProvider>,
+    );
+
+    expect(html).not.toContain('mailto:');
+    expect(html).not.toContain('gerencia@redoctorapp.com');
   });
 });

@@ -133,109 +133,114 @@ export function Pricing({ plans }: { plans: LandingPlans }) {
               </div>
             ) : (
               <ul className="isolate mx-auto mt-12 grid max-w-5xl gap-6 lg:mt-16 lg:grid-cols-3 lg:gap-8">
-                {cards.map((card) => (
-                  <li
-                    key={card.key}
-                    data-piece={`card-${card.key}`}
-                    // What the pointer is over keeps still, the card inside lifts.
-                    className={cn(
-                      'group relative cursor-pointer',
-                      card.featured && 'z-10',
-                    )}
-                  >
-                    <article
+                {cards.map((card) => {
+                  const formattedPrice = format.number(card.price, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  });
+                  return (
+                    <li
+                      key={card.key}
+                      data-piece={`card-${card.key}`}
+                      // What the pointer is over keeps still, the card inside lifts.
                       className={cn(
-                        'flex h-full flex-col gap-8 rounded-xl px-7 py-6 shadow-md transition-transform duration-base ease-house group-hover:-translate-y-1',
-                        card.featured
-                          ? 'bg-primary text-pure-white'
-                          : 'bg-pure-white text-pure-black',
+                        'group relative cursor-pointer',
+                        card.featured && 'z-10',
                       )}
                     >
-                      <div className="flex flex-col gap-3">
-                        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                          <h3 className="text-subtitle-s font-bold">
-                            {card.name}
-                          </h3>
-                          {card.featured ? (
-                            <LabelChip data-piece="tag">
-                              {t('featured')}
-                            </LabelChip>
-                          ) : null}
-                        </div>
-                        <p className="flex items-baseline gap-2.5">
-                          <span className="text-title-xxl font-bold">
+                      <article
+                        className={cn(
+                          'flex h-full flex-col gap-8 rounded-xl px-7 py-6 shadow-md transition-transform duration-base ease-house group-hover:-translate-y-1',
+                          card.featured
+                            ? 'bg-primary text-pure-white'
+                            : 'bg-pure-white text-pure-black',
+                        )}
+                      >
+                        <div className="flex flex-col gap-3">
+                          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                            <h3 className="text-subtitle-s font-bold">
+                              {card.name}
+                            </h3>
+                            {card.featured ? (
+                              <LabelChip data-piece="tag">
+                                {t('featured')}
+                              </LabelChip>
+                            ) : null}
+                          </div>
+                          <p className="relative flex items-baseline gap-2.5">
                             {/* The figure counts up from zero as the card lands:
-                                readers hear the price, never the count. */}
+                                readers hear the whole monthly price, never the count. */}
                             <span className="sr-only">
-                              $&nbsp;
-                              {format.number(card.price, {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}
+                              {`$ ${formattedPrice} ${t('perMonth')}`}
                             </span>
-                            <span aria-hidden="true">
+                            <span
+                              aria-hidden="true"
+                              className="text-title-xxl font-bold"
+                            >
                               $&nbsp;
                               <span data-piece={`amount-${card.key}`}>
-                                {format.number(card.price, {
-                                  minimumFractionDigits: 2,
-                                  maximumFractionDigits: 2,
-                                })}
+                                {formattedPrice}
                               </span>
                             </span>
-                          </span>
-                          <span
-                            className={cn(
-                              'text-subtitle-m font-medium',
-                              card.featured ? 'text-blue-100' : 'text-grey-600',
-                            )}
-                          >
-                            {t('perMonth')}
-                          </span>
-                        </p>
-                        {card.description ? (
-                          <p
-                            className={cn(
-                              'text-body-xs font-medium',
-                              card.featured ? 'text-blue-100' : 'text-grey-600',
-                            )}
-                          >
-                            {card.description}
-                          </p>
-                        ) : null}
-                        <h4 className="mt-4 text-body-xs font-semibold">
-                          {t('featuresTitle')}
-                        </h4>
-                        <ul className="flex flex-col gap-1.5">
-                          {card.benefits.map((benefit, index) => (
-                            <li
-                              key={benefit}
-                              data-piece={`feature-${String(index + 1)}`}
-                              className="flex items-start gap-2.5 text-body-xs"
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                'text-subtitle-m font-medium',
+                                card.featured
+                                  ? 'text-blue-100'
+                                  : 'text-grey-600',
+                              )}
                             >
-                              <Icon
-                                icon={CheckCircleFill}
-                                size={16}
-                                className="mt-px"
-                              />
-                              {benefit}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      <Button
-                        asChild
-                        data-piece="cta"
-                        block
-                        shape="soft"
-                        size="small"
-                        variant={card.featured ? 'white' : 'primary'}
-                        className="mt-auto"
-                      >
-                        <Link href={card.href}>{t('cta')}</Link>
-                      </Button>
-                    </article>
-                  </li>
-                ))}
+                              {t('perMonth')}
+                            </span>
+                          </p>
+                          {card.description ? (
+                            <p
+                              className={cn(
+                                'text-body-xs font-medium',
+                                card.featured
+                                  ? 'text-blue-100'
+                                  : 'text-grey-600',
+                              )}
+                            >
+                              {card.description}
+                            </p>
+                          ) : null}
+                          <h4 className="mt-4 text-body-xs font-semibold">
+                            {t('featuresTitle')}
+                          </h4>
+                          <ul className="flex flex-col gap-1.5">
+                            {card.benefits.map((benefit, index) => (
+                              <li
+                                key={benefit}
+                                data-piece={`feature-${String(index + 1)}`}
+                                className="flex items-start gap-2.5 text-body-xs"
+                              >
+                                <Icon
+                                  icon={CheckCircleFill}
+                                  size={16}
+                                  className="mt-px"
+                                />
+                                {benefit}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        <Button
+                          asChild
+                          data-piece="cta"
+                          block
+                          shape="soft"
+                          size="small"
+                          variant={card.featured ? 'white' : 'primary'}
+                          className="mt-auto"
+                        >
+                          <Link href={card.href}>{t('cta')}</Link>
+                        </Button>
+                      </article>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>

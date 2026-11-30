@@ -5,9 +5,11 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { routes } from '@/app/lib/routes';
+import { splitEmail } from '@/app/lib/site';
 import { supportChannels, type SupportContact } from '@/app/lib/support';
 
 import { PageFrame } from '@/app/ui/layout/page-frame';
+import { MailLink } from '@/app/ui/mail-link';
 
 type LegalDocumentProps = {
   /** The document's namespace under `legal` in the catalog. */
@@ -26,10 +28,6 @@ const linkClass =
   'rounded-sm font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50';
 
 const bodyClass = 'mt-3 text-body-lg text-text-primary';
-
-/** A company email that is real, not the catalog's placeholder for the lawyer. */
-const isEmail = (value: string) =>
-  /^[^\s@[\]]+@[^\s@[\]]+\.[^\s@[\]]+$/.test(value);
 
 /*
  * A legal document (M10): its title and date, an introduction, a table of
@@ -50,6 +48,7 @@ export function LegalDocument({
   const t = useTranslations(`legal.${document}`);
   const tLegal = useTranslations('legal');
   const email = tLegal('entity.email');
+  const emailParts = splitEmail(email);
   const whatsapp =
     supportChannels(support, tLegal('common.whatsappMessage')).whatsapp[0] ??
     null;
@@ -88,10 +87,12 @@ export function LegalDocument({
       </Link>
     ),
     mail: (chunks: ReactNode) =>
-      isEmail(email) ? (
-        <a href={`mailto:${email}`} className={linkClass}>
-          {chunks}
-        </a>
+      emailParts ? (
+        <MailLink
+          local={emailParts.local}
+          domain={emailParts.domain}
+          className={linkClass}
+        />
       ) : (
         <span className="font-semibold">{chunks}</span>
       ),
