@@ -47,6 +47,7 @@ type MethodStepProps = {
   onSelect: (method: PaymentMethod) => void;
   onActivateFree: () => void;
   onCoupon: (() => void) | null;
+  onBack: () => void;
 };
 
 const methodIcons: Record<PaymentMethod, IconComponent> = {
@@ -55,12 +56,11 @@ const methodIcons: Record<PaymentMethod, IconComponent> = {
 };
 
 /*
- * Step 1, how to pay (the app's PaymentMethodPage): the totals and, when
- * taking a plan, the coupon; then the ways to pay there is an account for —
- * Pago móvil, Transferencia —, chosen with no call to the API: the quote
- * already brought the accounts (REDOC-363). Nothing has been created until
- * «Confirmar». A receipt that exists fixes its amount when the method is
- * chosen, as before. With no way to pay configured, support.
+ * Step 1 of 7, how to pay (Figma `4799:509`, the app's PaymentMethodPage):
+ * the ways to pay there is an account for — Pago móvil, Transferencia —,
+ * then the hairline and the totals (subtotal, coupons, balance, total in
+ * USD and bolívares). Nothing has been created until «Confirmar». With no
+ * way to pay configured, support.
  */
 export function MethodStep({
   totals,
@@ -75,6 +75,7 @@ export function MethodStep({
   onSelect,
   onActivateFree,
   onCoupon,
+  onBack,
 }: MethodStepProps) {
   const t = useTranslations('billing');
   const tRoot = useTranslations();
@@ -84,13 +85,20 @@ export function MethodStep({
   const quoting = totals.kind === 'quoting';
 
   return (
-    <div className="flex flex-col gap-4">
-      <PaymentTotals source={totals} coupon={coupon} onCoupon={onCoupon} />
+    <div className="flex flex-col gap-5">
+      <header className="flex flex-col gap-1">
+        <h1 className="text-title-lg font-semibold text-text-primary sm:text-headline-sm">
+          {t('acquire.method.title')}
+        </h1>
+        <p className="text-body-md text-text-secondary">
+          {t('acquire.method.description')}
+        </p>
+      </header>
 
       {quoteFailure ? (
         <div
           role="status"
-          className="flex animate-fade-in flex-col items-start gap-3 rounded-2xl bg-pure-white p-5 shadow-md"
+          className="flex animate-fade-in flex-col items-start gap-3 rounded-xl bg-surface p-4"
         >
           <p className="flex items-start gap-3 text-body-md text-text-primary">
             <Icon
@@ -111,7 +119,6 @@ export function MethodStep({
           </Button>
         </div>
       ) : noRate ? (
-        // Said aloud as it appears: the tap that raised it gave no other answer.
         <p
           role="status"
           className="flex animate-fade-in items-start gap-3 rounded-lg bg-warning-50 p-3 text-body-md text-warning-800"
@@ -124,7 +131,7 @@ export function MethodStep({
       {free ? (
         <section
           aria-labelledby={freeHeadingId}
-          className="flex animate-fade-up flex-col gap-3 rounded-2xl bg-green-50 p-5"
+          className="flex animate-fade-up flex-col gap-3 rounded-xl bg-green-50 p-5"
         >
           <h2
             id={freeHeadingId}
@@ -159,14 +166,14 @@ export function MethodStep({
           />
         </section>
       ) : quoting || quoteFailure ? null : methods.length === 0 ? (
-        <section className="flex animate-fade-up flex-col gap-4 rounded-2xl bg-pure-white p-5 shadow-md">
+        <section className="flex animate-fade-up flex-col gap-4 rounded-xl bg-surface p-5">
           <p className="text-body-md text-text-primary">
             {t('acquire.method.noneAvailable')}
           </p>
           <SupportLinks channels={channels} headingLevel={null} />
         </section>
       ) : (
-        <>
+        <div className="flex flex-col gap-3">
           <ul className="flex animate-fade-in flex-col gap-3">
             {methods.map((method) => {
               const starting = startingMethod === method;
@@ -178,12 +185,12 @@ export function MethodStep({
                     onClick={() => {
                       onSelect(method);
                     }}
-                    className="flex min-h-20 w-full items-center gap-4 rounded-2xl bg-pure-white p-4 text-left shadow-md transition-[translate,box-shadow] duration-base ease-house outline-none hover:-translate-y-0.5 hover:shadow-lg focus-visible:ring-3 focus-visible:ring-ring/50 active:translate-y-px"
+                    className="flex min-h-16 w-full items-center gap-4 rounded-xl border border-white-500 bg-pure-white p-3.5 text-left shadow-xs transition-[translate,box-shadow,border-color] duration-base ease-house outline-none hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50 active:translate-y-px"
                   >
-                    <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-green-50 text-secondary">
-                      <Icon icon={methodIcons[method]} size={24} />
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-green-50 text-secondary">
+                      <Icon icon={methodIcons[method]} size={20} />
                     </span>
-                    <span className="flex-1 text-title-md text-text-primary">
+                    <span className="flex-1 text-body-xs font-semibold text-text-primary">
                       {t(
                         method === 'MOBILE_PAYMENT'
                           ? 'acquire.methods.mobile'
@@ -193,11 +200,11 @@ export function MethodStep({
                     {/* A receipt's amount is fixed in the same tap: the spin says it landed, where the arrow was. */}
                     <Icon
                       icon={starting ? ProgressActivity : ChevronRight}
-                      size={24}
+                      size={20}
                       className={
                         starting
                           ? 'shrink-0 animate-spin text-primary motion-reduce:animate-none'
-                          : 'shrink-0 text-grey-400'
+                          : 'shrink-0 text-grey-500'
                       }
                     />
                   </button>
@@ -210,8 +217,21 @@ export function MethodStep({
             message={failure ?? undefined}
             className="text-center"
           />
-        </>
+        </div>
       )}
+
+      <PaymentTotals
+        source={totals}
+        coupon={coupon}
+        onCoupon={onCoupon}
+        variant="inline"
+      />
+
+      <div className="flex items-center justify-start pt-1">
+        <Button variant="white" shape="soft" onClick={onBack}>
+          {tRoot('back')}
+        </Button>
+      </div>
     </div>
   );
 }

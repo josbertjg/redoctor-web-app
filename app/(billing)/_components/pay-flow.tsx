@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useState, type ReactNode } from 'react';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -24,6 +24,7 @@ import {
 
 import { Button } from '@/app/ui/button';
 import { EmptyState } from '@/app/ui/empty-state';
+import { PanelSurface } from '@/app/ui/layout/panel-surface';
 import { moveStep } from '@/app/ui/motion/directions';
 import { useSkeletonHold } from '@/app/ui/motion/skeleton-hold';
 import { StepTransition } from '@/app/ui/motion/view-transitions';
@@ -113,22 +114,32 @@ function startingView(
   return { kind: 'upToDate' };
 }
 
+function NarrowCard({ children }: { children: ReactNode }) {
+  return (
+    <PanelSurface
+      width="narrow"
+      className="mx-auto rounded-2xl shadow-lg sm:p-8"
+    >
+      {children}
+    </PanelSurface>
+  );
+}
+
 /*
  * `/pay` (M13, apart from «Mi suscripción» since 2026-10-13): paying,
- * choosing a plan and changing it. Where the plan stands decides where it
- * starts — the plans when there is none to pay, the receipt a receipt's
- * page asks to pay (`?invoice=`), the receipt owed when there is one, the
- * change to the plan a link asks for (`?plan=`, a feature the current one
- * lacks), the plans to change to (`?view=plans`, «Cambiar de plan») — and
- * the steps follow in place. That start is kept
- * once taken: paying changes the subscription underneath, and the person
- * must still see how the payment ended. The app never opens this page
- * (AGENTS.md §6): a link to pay reaches the web even on a phone where the
- * app is installed.
+ * choosing a plan and changing it, centered over the blue panel scene.
+ * The app never opens this page (AGENTS.md §6): a link to pay reaches the
+ * web even on a phone where the app is installed.
  */
 export function PayFlow({ request }: { request: PayRequest }) {
   const { user } = useSession();
-  if (user === null) return <PaySkeleton />;
+  if (user === null) {
+    return (
+      <NarrowCard>
+        <PaySkeleton />
+      </NarrowCard>
+    );
+  }
   return <SpecialistPayment user={user} request={request} />;
 }
 
@@ -146,9 +157,6 @@ function SpecialistPayment({
   const payable = useQuery(payableInvoiceQueryOptions(user, subscription));
   const [view, setView] = useState<View | null>(null);
 
-  // The start, decided once from the first answers (React's "adjusting state
-  // while rendering": no effect, no frame of the wrong step). A receipt that
-  // could not be read decides nothing: it may be owed.
   if (view === null && current.isSuccess && !payable.isError) {
     const start = startingView(
       subscription,
@@ -158,20 +166,16 @@ function SpecialistPayment({
     if (start !== null) setView(start);
   }
 
-  // Before the step paints (a layout effect), so its transition starts at the top.
   useLayoutEffect(() => {
     window.scrollTo({ top: 0 });
   }, [view?.kind]);
-  // The skeleton crossfades into the first view (AGENTS.md §8, rule 13).
   const holding = useSkeletonHold(view === null);
   const shown = view === null || holding ? null : view;
-  // The view's title takes the focus when the person moves between them.
   const frame = useFocusHeading(shown?.kind ?? 'loading');
 
   const toSubscription = () => {
     router.push(routes.subscription());
   };
-  // A receipt paid from its page goes back to it, where the payment shows.
   const toOrigin =
     request.invoice === null
       ? toSubscription
@@ -180,7 +184,6 @@ function SpecialistPayment({
         };
 
   return (
-    // `contents`: a handle for the focus, no box of its own.
     <div ref={frame} className="contents">
       <StepTransition step={shown?.kind ?? 'loading'}>
         {content()}
@@ -190,93 +193,114 @@ function SpecialistPayment({
 
   function content() {
     if (view === null) {
-      // Only when there is nothing to show: a failed re-read keeps the page.
       if (current.isLoadingError) {
         return (
-          <SubscriptionLoadError
-            error={current.error}
-            retrying={current.isFetching}
-            onRetry={() => {
-              void current.refetch();
-            }}
-          />
+          <NarrowCard>
+            <SubscriptionLoadError
+              error={current.error}
+              retrying={current.isFetching}
+              onRetry={() => {
+                void current.refetch();
+              }}
+            />
+          </NarrowCard>
         );
       }
       if (payable.isError) {
         return (
-          <SubscriptionLoadError
-            error={payable.error}
-            retrying={payable.isFetching}
-            onRetry={() => {
-              void payable.refetch();
-            }}
-          />
+          <NarrowCard>
+            <SubscriptionLoadError
+              error={payable.error}
+              retrying={payable.isFetching}
+              onRetry={() => {
+                void payable.refetch();
+              }}
+            />
+          </NarrowCard>
         );
       }
-      return <PaySkeleton />;
+      return (
+        <NarrowCard>
+          <PaySkeleton />
+        </NarrowCard>
+      );
     }
-    if (holding) return <PaySkeleton />;
+    if (holding) {
+      return (
+        <NarrowCard>
+          <PaySkeleton />
+        </NarrowCard>
+      );
+    }
 
     switch (view.kind) {
       case 'plans':
         return (
-          <PlansView
-            user={user}
-            current={
-              view.changing && subscription !== null && !hasEnded(subscription)
-                ? subscription
-                : null
-            }
-            preferredSlug={request.plan}
-            onSelect={(plan) => {
-              moveStep('forward', () => {
-                setView(
-                  view.changing
-                    ? { kind: 'change', planSlug: plan.slug, fromPlans: true }
-                    : {
-                        kind: 'pay',
-                        mode: { kind: 'contract', plan },
-                        back: { kind: 'plans' },
-                      },
-                );
-              });
-            }}
-            onBack={toSubscription}
-          />
+          <NarrowCard>
+            <PlansView
+              user={user}
+              current={
+                view.changing &&
+                subscription !== null &&
+                !hasEnded(subscription)
+                  ? subscription
+                  : null
+              }
+              preferredSlug={request.plan}
+              onSelect={(plan) => {
+                moveStep('forward', () => {
+                  setView(
+                    view.changing
+                      ? { kind: 'change', planSlug: plan.slug, fromPlans: true }
+                      : {
+                          kind: 'pay',
+                          mode: { kind: 'contract', plan },
+                          back: { kind: 'plans' },
+                        },
+                  );
+                });
+              }}
+              onBack={toSubscription}
+            />
+          </NarrowCard>
         );
       case 'change':
         return subscription === null ? (
-          <PaySkeleton />
+          <NarrowCard>
+            <PaySkeleton />
+          </NarrowCard>
         ) : (
-          <ChangePlanView
-            user={user}
-            subscription={subscription}
-            planSlug={view.planSlug}
-            backToPlans={view.fromPlans}
-            onPay={(upgrade) => {
-              moveStep('forward', () => {
-                setView({
-                  kind: 'pay',
-                  mode: { kind: 'upgrade', ...upgrade },
-                  back: {
-                    kind: 'change',
-                    planSlug: view.planSlug,
-                    fromPlans: view.fromPlans,
-                  },
+          <NarrowCard>
+            <ChangePlanView
+              user={user}
+              subscription={subscription}
+              planSlug={view.planSlug}
+              backToPlans={view.fromPlans}
+              onPay={(upgrade) => {
+                moveStep('forward', () => {
+                  setView({
+                    kind: 'pay',
+                    mode: { kind: 'upgrade', ...upgrade },
+                    back: {
+                      kind: 'change',
+                      planSlug: view.planSlug,
+                      fromPlans: view.fromPlans,
+                    },
+                  });
                 });
-              });
-            }}
-            onBack={
-              view.fromPlans
-                ? () => {
-                    moveStep('back', () => {
-                      setView({ kind: 'plans', changing: true });
-                    });
-                  }
-                : toSubscription
-            }
-            onKeep={toSubscription}
-          />
+              }}
+              onBack={
+                view.fromPlans
+                  ? () => {
+                      moveStep('back', () => {
+                        setView({ kind: 'plans', changing: true });
+                      });
+                    }
+                  : toSubscription
+              }
+              onKeep={toSubscription}
+            />
+          </NarrowCard>
         );
       case 'pay': {
         const back = view.back;
@@ -307,34 +331,36 @@ function SpecialistPayment({
       }
       case 'upToDate':
         return (
-          <EmptyState
-            headingLevel={1}
-            icon={TaskAlt}
-            title={t('payPage.upToDate.title')}
-            description={t('payPage.upToDate.description')}
-            action={
-              <>
-                <Button asChild shape="soft">
-                  <Link href={routes.subscription()}>
-                    {t('payPage.upToDate.action')}
-                  </Link>
-                </Button>
-                {subscription !== null && canChangePlan(subscription) ? (
-                  <Button
-                    variant="white"
-                    shape="soft"
-                    onClick={() => {
-                      moveStep('forward', () => {
-                        setView({ kind: 'plans', changing: true });
-                      });
-                    }}
-                  >
-                    {t('mySubscription.changePlan.title')}
+          <NarrowCard>
+            <EmptyState
+              headingLevel={1}
+              icon={TaskAlt}
+              title={t('payPage.upToDate.title')}
+              description={t('payPage.upToDate.description')}
+              action={
+                <>
+                  <Button asChild shape="soft">
+                    <Link href={routes.subscription()}>
+                      {t('payPage.upToDate.action')}
+                    </Link>
                   </Button>
-                ) : null}
-              </>
-            }
-          />
+                  {subscription !== null && canChangePlan(subscription) ? (
+                    <Button
+                      variant="white"
+                      shape="soft"
+                      onClick={() => {
+                        moveStep('forward', () => {
+                          setView({ kind: 'plans', changing: true });
+                        });
+                      }}
+                    >
+                      {t('mySubscription.changePlan.title')}
+                    </Button>
+                  ) : null}
+                </>
+              }
+            />
+          </NarrowCard>
         );
     }
   }

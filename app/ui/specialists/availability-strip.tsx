@@ -13,14 +13,15 @@ import { cn } from '@/app/lib/utils';
 
 import { FadingRow } from '@/app/ui/fading-row';
 
-/** The app's strip shows the twelve; the card shows a handful and the way to the rest. */
-const shownDays = 5;
+/** Seven days across the card (Figma `4701:4379`), plus «Más fechas» for the rest. */
+const shownDays = 7;
 
 type AvailabilityStripProps = {
   specialistId: string;
   specialistName: string;
   officeId: string;
   days: readonly SearchResultDay[];
+  className?: string;
 };
 
 /*
@@ -35,20 +36,21 @@ export function AvailabilityStrip({
   specialistName,
   officeId,
   days,
+  className,
 }: AvailabilityStripProps) {
   const t = useTranslations();
   const shown = days.slice(0, shownDays);
 
   if (shown.length === 0) {
     return (
-      <p className="text-body-sm text-text-secondary">
+      <p className={cn('text-body-sm text-text-secondary', className)}>
         {t('search.web.noNextDays')}
       </p>
     );
   }
 
   const cell =
-    'flex min-h-touch min-w-18 shrink-0 snap-start flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1.5 text-center';
+    'flex min-h-15 min-w-20 shrink-0 snap-start flex-col items-center justify-center gap-0.5 rounded-md px-2.5 py-2 text-center';
 
   return (
     <FadingRow
@@ -57,7 +59,10 @@ export function AvailabilityStrip({
       // Above the card's own link (specialist-card.tsx): the days keep their
       // taps. The snap counts from the padding: the first day starts whole,
       // the row unscrolled, and only the far side fades.
-      className="relative z-10 -mx-4 flex snap-x scroll-px-4 scrollbar-none gap-2 overflow-x-auto px-4"
+      className={cn(
+        'relative z-10 -mx-5 flex snap-x scroll-px-5 scrollbar-none gap-2 overflow-x-auto px-5',
+        className,
+      )}
     >
       {shown.map((day) => {
         // As the app paints a free day: black words on the green's lightest tint.
@@ -66,7 +71,7 @@ export function AvailabilityStrip({
             <span className="text-label-sm capitalize">
               {formatWeekdayShort(day.date)}
             </span>
-            <span className="text-label-lg">
+            <span className="text-label-md">
               {formatDayMonthShort(day.date)}
             </span>
           </>
@@ -94,7 +99,7 @@ export function AvailabilityStrip({
             aria-label={t('search.web.fullOn', {
               date: formatAppointmentDay(day.date),
             })}
-            className={cn(cell, 'bg-surface-variant text-grey-700')}
+            className={cn(cell, 'bg-white-500 text-grey-700')}
           >
             {words}
             <span className="text-label-sm">{t('notAvailable')}</span>
@@ -106,7 +111,7 @@ export function AvailabilityStrip({
         rel="nofollow"
         className={cn(
           cell,
-          'border border-divider text-label-lg text-primary transition-[background-color,border-color] duration-fast ease-house outline-none hover:border-primary hover:bg-info-light focus-visible:ring-3 focus-visible:ring-ring/50',
+          'border border-divider bg-pure-white text-label-lg text-primary transition-[background-color,border-color] duration-fast ease-house outline-none hover:border-primary hover:bg-info-light focus-visible:ring-3 focus-visible:ring-ring/50',
         )}
       >
         {t('search.web.moreDates')}

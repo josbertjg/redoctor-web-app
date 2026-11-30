@@ -72,6 +72,12 @@ const dayMonthShortFormat = new Intl.DateTimeFormat(formatLocale, {
   timeZone: 'UTC',
 });
 
+const dayMonthLongFormat = new Intl.DateTimeFormat(formatLocale, {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+
 function calendarDayToUtc(date: string): Date | null {
   const match = calendarDay.exec(date);
   if (!match) return null;
@@ -100,6 +106,12 @@ export function formatWeekdayLong(date: string): string {
 export function formatDayMonthShort(date: string): string {
   const utc = calendarDayToUtc(date);
   return utc ? dayMonthShortFormat.format(utc) : date;
+}
+
+/** «15 de octubre» from a calendar date. */
+export function formatDayMonthLong(date: string): string {
+  const utc = calendarDayToUtc(date);
+  return utc ? dayMonthLongFormat.format(utc) : date;
 }
 
 /** «3:00 p. m.» from a wall-clock time (HH:mm). */

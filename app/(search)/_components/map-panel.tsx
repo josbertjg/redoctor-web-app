@@ -87,8 +87,9 @@ export function MapPanel({
       {/* Phones and tablets: a button, and the map as a sheet. */}
       <div className="pointer-events-none fixed inset-x-0 bottom-[max(env(safe-area-inset-bottom),--spacing(4))] z-20 flex justify-center lg:hidden">
         <Button
-          variant="primary"
+          variant="white"
           size="small"
+          shape="soft"
           onClick={() => {
             setOpen(true);
           }}

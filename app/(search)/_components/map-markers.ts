@@ -1,10 +1,13 @@
+import { initialsOf } from '@/app/lib/format/names';
+import { sizedPhotoUrl } from '@/app/lib/photos';
 import type { SearchResult } from '@/app/lib/schemas/search';
 import type { Coordinates } from '@/app/lib/search/location';
 
 /*
- * The pins on the results' map, kept apart from React: a pin per result
- * (the nearest office), the point searched from, and which pin stands out.
- * The component calls these from its effects; nothing here renders.
+ * The pins on the results' map (Figma `4701:4379`), kept apart from React:
+ * a circular photo pin per result (the nearest office, with initials when
+ * there is no photo or it fails), the point searched from, and which pin
+ * stands out. Never goes through `/_next/image` (AGENTS.md §8.12).
  */
 
 type MarkerLibrary = google.maps.MarkerLibrary;
@@ -17,20 +20,45 @@ export type MarkerHandlers = {
   onSelect: (id: string) => void;
 };
 
+/** 44 px circle (meets touch target §8.5): blue-300 ring at rest, primary when active. */
 const pinClass =
-  'relative flex size-8 translate-y-1/2 animate-scale-in cursor-pointer items-center justify-center rounded-full bg-primary text-pure-white shadow-md ring-2 ring-pure-white transition-[scale,background-color] duration-fast ease-house data-active:scale-125 data-active:bg-blue-700';
+  'relative flex size-11 translate-y-1/2 animate-scale-in cursor-pointer items-center justify-center overflow-hidden rounded-full bg-surface-variant text-label-md font-semibold text-grey-700 shadow-md ring-3 ring-blue-300 transition-[scale,box-shadow] duration-fast ease-house select-none data-active:scale-115 data-active:shadow-lg data-active:ring-primary';
 
-const crossClass = 'absolute h-3.5 w-1 rounded-full bg-current';
+const photoPixels = 132;
 
-/** A brand-blue circle with a white cross: a consultation's place. */
-function createPin(): HTMLElement {
+/** A circular specialist portrait pin, falling back to initials when missing or broken. */
+function createPin(result: SearchResult): HTMLElement {
   const pin = document.createElement('div');
   pin.className = pinClass;
-  const bar = document.createElement('span');
-  bar.className = crossClass;
-  const crossbar = document.createElement('span');
-  crossbar.className = `${crossClass} rotate-90`;
-  pin.append(bar, crossbar);
+
+  const initials = document.createElement('span');
+  initials.setAttribute('aria-hidden', 'true');
+  initials.textContent = initialsOf(result.name);
+  pin.append(initials);
+
+  if (typeof result.photoUrl === 'string' && result.photoUrl !== '') {
+    const img = document.createElement('img');
+    img.src = sizedPhotoUrl(result.photoUrl, photoPixels);
+    img.alt = '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.setAttribute('referrerpolicy', 'no-referrer');
+    img.className =
+      'absolute inset-0 size-full rounded-full object-cover opacity-0 transition-opacity duration-fast ease-house';
+    img.addEventListener('load', () => {
+      img.classList.remove('opacity-0');
+      img.classList.add('opacity-100');
+    });
+    img.addEventListener('error', () => {
+      img.remove();
+    });
+    pin.append(img);
+    if (img.complete && img.naturalWidth > 0) {
+      img.classList.remove('opacity-0');
+      img.classList.add('opacity-100');
+    }
+  }
+
   return pin;
 }
 
@@ -73,7 +101,7 @@ export function createMarkerStore(
       }
       for (const result of results) {
         if (pins.has(result.id)) continue;
-        const element = createPin();
+        const element = createPin(result);
         const marker = new library.AdvancedMarkerElement({
           map,
           position: result.office.coordinates,

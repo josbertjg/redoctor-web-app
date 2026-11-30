@@ -20,6 +20,7 @@ import {
 } from '@/app/lib/search/query';
 import { brandOpenGraph } from '@/app/lib/site';
 
+import { Swirl } from '@/app/ui/decor';
 import { MessagesScope } from '@/app/ui/messages-scope';
 import { MotionProvider } from '@/app/ui/motion/provider';
 import { PageTransition } from '@/app/ui/motion/view-transitions';
@@ -29,16 +30,13 @@ import { SearchNavigationProvider } from '../_components/search-navigation';
 import { SearchResults } from '../_components/search-results';
 
 /*
- * `/search` (M16): the specialists a patient looks for, as the app's
- * «Buscar» and the search pages patients know. The search is in the
- * address — what, where, how far, from when — and the first page of
- * results comes with the HTML, read on the server (the API's search is
- * public and cached for every visitor); the rest is read in the browser
- * through the web's own `/api/search`. With nothing asked, the patient's
+ * `/search` (M16, Figma `4701:4379`): the specialists a patient looks for,
+ * on the brand-blue scene with its swirl and floating white bar. The search
+ * is in the address — what, where, how far, from when — and the first page
+ * of results comes with the HTML, read on the server; the rest is read in
+ * the browser through `/api/search`. With nothing asked, the patient's
  * highlights (REDOC-177): the most booked specialties and the best rated
- * specialists, near the point in the address when there is one. The web's
- * own page, listed by no app (AGENTS.md §6). Never indexed: an address
- * says what someone looked for and from where.
+ * specialists. Listed by no app (AGENTS.md §6); never indexed.
  */
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -99,24 +97,33 @@ export default async function SearchPage({
     <MessagesScope namespaces={pageNamespaces.search}>
       <MotionProvider>
         <SearchNavigationProvider>
-          <SearchHeader
-            catalog={catalog}
-            topSpecialties={topSpecialties}
-            query={query}
-            specialtyName={specialtyName}
-          />
-          <PageTransition>
-            <main className="flex flex-1 flex-col">
-              <SearchResults
-                query={query}
-                specialtyName={specialtyName}
-                initialPage={initialPage}
-                topSpecialties={topSpecialties}
-                featured={featured}
-                today={today}
-              />
-            </main>
-          </PageTransition>
+          <div
+            data-search-shade-host=""
+            className="relative isolate flex flex-1 flex-col overflow-clip bg-primary"
+          >
+            <Swirl
+              variant="bg-1"
+              className="top-[-14rem] left-[-15rem] w-[110rem]"
+            />
+            <SearchHeader
+              catalog={catalog}
+              topSpecialties={topSpecialties}
+              query={query}
+              specialtyName={specialtyName}
+            />
+            <PageTransition>
+              <main className="relative z-10 flex flex-1 flex-col">
+                <SearchResults
+                  query={query}
+                  specialtyName={specialtyName}
+                  initialPage={initialPage}
+                  topSpecialties={topSpecialties}
+                  featured={featured}
+                  today={today}
+                />
+              </main>
+            </PageTransition>
+          </div>
         </SearchNavigationProvider>
       </MotionProvider>
     </MessagesScope>

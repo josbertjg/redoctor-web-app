@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import FilterAlt from '@material-symbols/svg-400/rounded/filter_alt.svg?svgr';
 import KeyboardArrowDown from '@material-symbols/svg-400/rounded/keyboard_arrow_down.svg?svgr';
 import { useTranslations } from 'next-intl';
 
@@ -27,21 +28,24 @@ type SearchFiltersProps = {
   onChange: (next: SearchQuery) => void;
 };
 
+type OpenSheet = 'availability' | 'distance' | 'all' | null;
+
 /*
- * The app's «Filtros» as chips over the results: «Disponibilidad» («Lo
- * antes posible», or from a day) and «Distancia» (the app's stops and
- * «Todo el país»), each opening a sheet whose «Aplicar» changes the search.
- * The distance needs a point: searching the whole country, the chip is not
- * there. «Restablecer» puts both back.
+ * The search's filter pills on the blue scene (Figma `4701:4379`):
+ * «Disponibilidad» («Lo antes posible», or from a day), «Distancia» (with a
+ * point), and «Filtros» opening a combined sheet with both and «Restablecer».
  */
 export function SearchFilters({ query, today, onChange }: SearchFiltersProps) {
   const t = useTranslations();
-  const [open, setOpen] = useState<'availability' | 'distance' | null>(null);
+  const [open, setOpen] = useState<OpenSheet>(null);
   const hasPoint = query.location.kind !== 'country';
-  const changed = query.from !== null || (hasPoint && query.radius !== 'all');
+  const activeCount =
+    (query.from !== null ? 1 : 0) +
+    (hasPoint && query.radius !== 'all' ? 1 : 0);
+  const changed = activeCount > 0;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2.5">
       <FilterChip
         label={t('availability')}
         value={
@@ -70,13 +74,34 @@ export function SearchFilters({ query, today, onChange }: SearchFiltersProps) {
           }}
         />
       ) : null}
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => {
+          setOpen('all');
+        }}
+        className={cn(
+          'inline-flex min-h-touch items-center gap-1.5 rounded-lg px-3.5 text-label-lg shadow-sm transition-colors duration-fast ease-house outline-none focus-visible:ring-3 focus-visible:ring-pure-white/70',
+          changed
+            ? 'bg-blue-50 text-primary ring-2 ring-pure-white'
+            : 'bg-pure-white text-text-primary hover:bg-blue-50',
+        )}
+      >
+        <Icon icon={FilterAlt} size={18} className="shrink-0" />
+        <span>{t('filters')}</span>
+        {changed ? (
+          <span className="inline-flex size-5 items-center justify-center rounded-full bg-primary text-label-sm text-pure-white tabular-nums">
+            {activeCount}
+          </span>
+        ) : null}
+      </button>
       {changed ? (
         <button
           type="button"
           onClick={() => {
             onChange({ ...query, from: null, radius: 'all' });
           }}
-          className="inline-flex min-h-touch items-center rounded-sm px-2 text-label-lg text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="inline-flex min-h-touch items-center rounded-lg px-2.5 text-label-lg text-pure-white underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-pure-white/70"
         >
           {t('reset')}
         </button>
@@ -104,6 +129,21 @@ export function SearchFilters({ query, today, onChange }: SearchFiltersProps) {
           if (radius !== query.radius) onChange({ ...query, radius });
         }}
       />
+      <UnifiedFiltersSheet
+        open={open === 'all'}
+        onOpenChange={(next) => {
+          setOpen(next ? 'all' : null);
+        }}
+        query={query}
+        hasPoint={hasPoint}
+        today={today}
+        onApply={(next) => {
+          setOpen(null);
+          if (next.from !== query.from || next.radius !== query.radius) {
+            onChange(next);
+          }
+        }}
+      />
     </div>
   );
 }
@@ -126,13 +166,15 @@ function FilterChip({
       aria-label={`${label}: ${value}`}
       onClick={onClick}
       className={cn(
-        'inline-flex min-h-touch items-center gap-1 rounded-full border px-4 text-label-lg transition-colors duration-fast ease-house outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+        'inline-flex min-h-touch items-center gap-1 rounded-lg px-3.5 text-label-lg shadow-sm transition-colors duration-fast ease-house outline-none focus-visible:ring-3 focus-visible:ring-pure-white/70',
         changed
-          ? 'border-primary bg-info-light text-primary'
-          : 'border-divider bg-pure-white text-text-primary hover:bg-surface-variant',
+          ? 'bg-blue-50 text-primary ring-2 ring-pure-white'
+          : 'bg-pure-white text-text-primary hover:bg-blue-50',
       )}
     >
-      <span className="text-text-secondary">{label}:</span>
+      <span className={changed ? 'text-primary/80' : 'text-text-secondary'}>
+        {label}:
+      </span>
       <span>{value}</span>
       <Icon icon={KeyboardArrowDown} size={18} className="-mr-1" />
     </button>
@@ -140,6 +182,92 @@ function FilterChip({
 }
 
 type AvailabilityChoice = 'asap' | 'custom';
+
+function AvailabilityFields({
+  choice,
+  onChoice,
+  day,
+  onDay,
+  today,
+  dayProblem,
+  name,
+}: {
+  choice: AvailabilityChoice;
+  onChoice: (choice: AvailabilityChoice) => void;
+  day: string;
+  onDay: (day: string) => void;
+  today: string;
+  dayProblem: string | undefined;
+  name: string;
+}) {
+  const t = useTranslations();
+  return (
+    <div className="flex flex-col gap-3">
+      <ChoiceCards<AvailabilityChoice>
+        legend={t('availability')}
+        columns={1}
+        value={choice}
+        options={[
+          { value: 'asap', label: t('asSoonAsPossible') },
+          { value: 'custom', label: t('custom') },
+        ]}
+        inputProps={{
+          name,
+          onChange: (event) => {
+            onChoice(event.target.value as AvailabilityChoice);
+          },
+        }}
+      />
+      {choice === 'custom' ? (
+        <TextField
+          type="date"
+          label={t('from')}
+          min={today}
+          value={day}
+          onChange={(event) => {
+            onDay(event.target.value);
+          }}
+          error={dayProblem}
+          className="animate-fade-up"
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function DistanceFields({
+  choice,
+  onChoice,
+  name,
+}: {
+  choice: SearchRadius;
+  onChoice: (radius: SearchRadius) => void;
+  name: string;
+}) {
+  const t = useTranslations();
+  return (
+    <ChoiceCards<string>
+      legend={t('distance')}
+      columns={1}
+      value={String(choice)}
+      options={[
+        ...searchRadiiKm.map((km) => ({
+          value: String(km),
+          label: t('search.web.radiusKm', { km }),
+        })),
+        { value: 'all', label: t('allTheCountry') },
+      ]}
+      inputProps={{
+        name,
+        onChange: (event) => {
+          const value = event.target.value;
+          const next = value === 'all' ? 'all' : Number(value);
+          if (isSearchRadius(next)) onChoice(next);
+        },
+      }}
+    />
+  );
+}
 
 function AvailabilitySheet({
   open,
@@ -159,7 +287,6 @@ function AvailabilitySheet({
     from === null ? 'asap' : 'custom',
   );
   const [day, setDay] = useState(from ?? today);
-  // The sheet starts from the search each time it opens.
   const [openedWith, setOpenedWith] = useState(open);
   if (open !== openedWith) {
     setOpenedWith(open);
@@ -181,6 +308,7 @@ function AvailabilitySheet({
       footer={
         <Button
           block
+          shape="soft"
           onClick={() => {
             if (choice === 'asap') onApply(null);
             else if (dayProblem === undefined)
@@ -191,36 +319,15 @@ function AvailabilitySheet({
         </Button>
       }
     >
-      <div className="flex flex-col gap-4">
-        <ChoiceCards<AvailabilityChoice>
-          legend={t('availability')}
-          columns={1}
-          value={choice}
-          options={[
-            { value: 'asap', label: t('asSoonAsPossible') },
-            { value: 'custom', label: t('custom') },
-          ]}
-          inputProps={{
-            name: 'availability',
-            onChange: (event) => {
-              setChoice(event.target.value as AvailabilityChoice);
-            },
-          }}
-        />
-        {choice === 'custom' ? (
-          <TextField
-            type="date"
-            label={t('from')}
-            min={today}
-            value={day}
-            onChange={(event) => {
-              setDay(event.target.value);
-            }}
-            error={dayProblem}
-            className="animate-fade-up"
-          />
-        ) : null}
-      </div>
+      <AvailabilityFields
+        choice={choice}
+        onChoice={setChoice}
+        day={day}
+        onDay={setDay}
+        today={today}
+        dayProblem={dayProblem}
+        name="availability"
+      />
     </Sheet>
   );
 }
@@ -252,6 +359,7 @@ function DistanceSheet({
       footer={
         <Button
           block
+          shape="soft"
           onClick={() => {
             onApply(choice);
           }}
@@ -260,26 +368,111 @@ function DistanceSheet({
         </Button>
       }
     >
-      <ChoiceCards<string>
-        legend={t('distance')}
-        columns={1}
-        value={String(choice)}
-        options={[
-          ...searchRadiiKm.map((km) => ({
-            value: String(km),
-            label: t('search.web.radiusKm', { km }),
-          })),
-          { value: 'all', label: t('allTheCountry') },
-        ]}
-        inputProps={{
-          name: 'distance',
-          onChange: (event) => {
-            const value = event.target.value;
-            const next = value === 'all' ? 'all' : Number(value);
-            if (isSearchRadius(next)) setChoice(next);
-          },
-        }}
-      />
+      <DistanceFields choice={choice} onChoice={setChoice} name="distance" />
+    </Sheet>
+  );
+}
+
+function UnifiedFiltersSheet({
+  open,
+  onOpenChange,
+  query,
+  hasPoint,
+  today,
+  onApply,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  query: SearchQuery;
+  hasPoint: boolean;
+  today: string;
+  onApply: (next: SearchQuery) => void;
+}) {
+  const t = useTranslations();
+  const [availability, setAvailability] = useState<AvailabilityChoice>(
+    query.from === null ? 'asap' : 'custom',
+  );
+  const [day, setDay] = useState(query.from ?? today);
+  const [radius, setRadius] = useState<SearchRadius>(query.radius);
+  const [openedWith, setOpenedWith] = useState(open);
+  if (open !== openedWith) {
+    setOpenedWith(open);
+    if (open) {
+      setAvailability(query.from === null ? 'asap' : 'custom');
+      setDay(query.from ?? today);
+      setRadius(query.radius);
+    }
+  }
+  const dayProblem =
+    availability === 'custom' && (!isCalendarDay(day) || day < today)
+      ? t('geoLocation.validation.missing')
+      : undefined;
+  const hasDraftChanges =
+    availability !== 'asap' || (hasPoint && radius !== 'all');
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t('filters')}
+      footer={
+        <div className="flex w-full items-center gap-3">
+          {hasDraftChanges ? (
+            <Button
+              variant="white"
+              shape="soft"
+              onClick={() => {
+                setAvailability('asap');
+                setDay(today);
+                setRadius('all');
+              }}
+            >
+              {t('reset')}
+            </Button>
+          ) : null}
+          <Button
+            block
+            shape="soft"
+            onClick={() => {
+              if (availability === 'custom' && dayProblem !== undefined) return;
+              const nextFrom =
+                availability === 'asap' || day === today ? null : day;
+              onApply({
+                ...query,
+                from: nextFrom,
+                radius: hasPoint ? radius : 'all',
+              });
+            }}
+          >
+            {t('search.web.applyFilters')}
+          </Button>
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-2">
+          <p className="text-title-sm text-text-primary">{t('availability')}</p>
+          <AvailabilityFields
+            choice={availability}
+            onChoice={setAvailability}
+            day={day}
+            onDay={setDay}
+            today={today}
+            dayProblem={dayProblem}
+            name="unified-availability"
+          />
+        </div>
+        {hasPoint ? (
+          <div className="flex flex-col gap-2">
+            <p className="text-title-sm text-text-primary">{t('distance')}</p>
+            <DistanceFields
+              choice={radius}
+              onChoice={setRadius}
+              name="unified-distance"
+            />
+          </div>
+        ) : null}
+      </div>
     </Sheet>
   );
 }

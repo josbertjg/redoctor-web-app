@@ -68,10 +68,36 @@ describe('SpecialistCard', () => {
     );
 
     const card = screen.getByRole('article', { name: 'Ana Pérez' });
-    expect(within(card).getByText('Clínica El Ávila')).toBeInTheDocument();
+    expect(within(card).getByText('Clínica El Ávila')).toHaveClass(
+      'text-blue-300',
+    );
     expect(within(card).queryByText(/km/)).not.toBeInTheDocument();
     expect(
       within(card).getByRole('heading', { level: 2, name: /^Ana Pérez/ }),
     ).toBeInTheDocument();
+  });
+
+  it('renders the green price pill and up to seven days in the availability strip', async () => {
+    const eightDays = Array.from({ length: 8 }, (_, index) => ({
+      date: `2026-10-${String(15 + index).padStart(2, '0')}`,
+      officeId: searchIds.office,
+      available: index !== 2,
+    }));
+    const { container } = renderWithIntl(
+      <SpecialistCard
+        specialist={specialist({ nextAvailableDays: eightDays })}
+      />,
+    );
+
+    const card = screen.getByRole('article', { name: 'Ana Pérez' });
+    expect(within(card).getByText('$ 45')).toHaveClass(
+      'bg-green-50',
+      'text-green-700',
+    );
+    const strip = within(card).getByRole('group', { name: 'Próximos días' });
+    // 6 available day links + «Más fechas» = 7 links, plus 1 unavailable day = 7 days shown (day 8 omitted).
+    expect(within(strip).getAllByRole('link')).toHaveLength(7);
+    expect(within(strip).getByText('No disponible')).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

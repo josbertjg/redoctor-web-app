@@ -26,6 +26,8 @@ type PaymentTotalsProps = {
   coupon: AppliedCoupon | null;
   /** Opens the coupon sheet; null where no coupon can be added. */
   onCoupon: (() => void) | null;
+  /** `inline` sits inside the wizard card below a divider (Figma `4799:509`). */
+  variant?: 'card' | 'inline';
 };
 
 /** A touch target tall (§8.5); the negative margin keeps the row's height. */
@@ -44,6 +46,7 @@ export function PaymentTotals({
   source,
   coupon,
   onCoupon,
+  variant = 'card',
 }: PaymentTotalsProps) {
   const t = useTranslations('billing.acquire.totals');
   const headingId = useId();
@@ -165,9 +168,20 @@ export function PaymentTotals({
     <section
       aria-labelledby={headingId}
       aria-busy={source.kind === 'quoting' || undefined}
-      className="animate-fade-up rounded-2xl bg-pure-white p-5 shadow-md"
+      className={
+        variant === 'inline'
+          ? 'animate-fade-up border-t border-white-500 pt-5'
+          : 'animate-fade-up rounded-2xl bg-pure-white p-5 shadow-md'
+      }
     >
-      <h2 id={headingId} className="mb-3 text-title-sm text-text-primary">
+      <h2
+        id={headingId}
+        className={
+          variant === 'inline'
+            ? 'sr-only'
+            : 'mb-3 text-title-sm text-text-primary'
+        }
+      >
         {t('title')}
       </h2>
       <DetailList items={items} />

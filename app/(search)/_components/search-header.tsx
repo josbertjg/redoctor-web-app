@@ -23,10 +23,10 @@ type SearchHeaderProps = {
 };
 
 /*
- * The search page's bar: the logo, the search box with the search in hand
- * (as the app's summary pill, but editable in place) and the account.
- * It stays at the top as the results scroll, with the line that moves
- * while a new search is on its way.
+ * The search page's floating white bar on the blue scene (Figma `4701:4379`),
+ * matching `SiteBar` visually while keeping the editable search box (`variant="page"`)
+ * and sticky behavior as the results scroll. Suggestion popups hang freely below
+ * the card (no vertical overflow clipping).
  */
 export function SearchHeader({
   catalog,
@@ -38,16 +38,22 @@ export function SearchHeader({
   const words = useSearchBarWords();
 
   return (
-    <header className="sticky top-0 z-20 overflow-x-clip bg-background/95 backdrop-blur-sm vt-search-header">
-      <div className="mx-auto flex w-full max-w-landing min-w-0 items-center gap-3 px-gutter pt-3 pb-2 sm:gap-4 sm:py-3">
-        <Link
-          href={routes.home()}
-          aria-label={t('common.homeLabel')}
-          className="-mx-1 inline-flex min-h-touch shrink-0 items-center rounded-lg px-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <Logo tone="mark" className="h-7 sm:hidden" />
-          <Logo preload className="hidden h-7 sm:block" />
-        </Link>
+    <header className="sticky top-0 z-20 px-gutter pt-3 vt-search-header sm:pt-5 print:hidden">
+      <div className="relative mx-auto flex w-full max-w-landing flex-col gap-2 rounded-2xl bg-pure-white p-2.5 shadow-md sm:flex-row sm:items-center sm:gap-4 sm:py-2.5 sm:pr-3 sm:pl-5 lg:py-3.5 lg:pr-7 lg:pl-8">
+        <div className="flex items-center justify-between gap-2 sm:contents">
+          <Link
+            href={routes.home()}
+            aria-label={t('common.homeLabel')}
+            className="-mx-1 inline-flex min-h-touch shrink-0 items-center rounded-lg px-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <Logo tone="mark" className="h-7 w-auto sm:hidden" />
+            <Logo preload className="hidden h-7 w-auto sm:block lg:h-9" />
+          </Link>
+          <div className="flex shrink-0 items-center gap-1.5 sm:order-last sm:ml-auto sm:gap-2">
+            <NotificationsBell />
+            <SessionButton className="max-sm:px-3" />
+          </div>
+        </div>
         <SearchHeaderBar
           catalog={catalog}
           topSpecialties={topSpecialties}
@@ -56,11 +62,10 @@ export function SearchHeader({
           label={t('search.findSpecialists')}
           words={words}
         />
-        {/* The bell and the account from tablets up: on a phone the box takes the bar. */}
-        <NotificationsBell className="hidden shrink-0 sm:inline-flex" />
-        <SessionButton className="hidden shrink-0 sm:inline-flex" />
+        <div className="pointer-events-none absolute inset-x-6 bottom-0 overflow-hidden rounded-full">
+          <SearchProgress />
+        </div>
       </div>
-      <SearchProgress />
     </header>
   );
 }

@@ -294,5 +294,14 @@ describe('SearchResults', () => {
       '/search?q=ana&lat=10.49&lng=-66.88&near=Caracas&radius=60&from=2026-10-20',
       { scroll: false },
     );
+
+    await user.click(screen.getByRole('button', { name: /^Filtros/ }));
+    const unified = screen.getByRole('dialog', { name: 'Filtros' });
+    await user.click(within(unified).getByRole('radio', { name: '15 km' }));
+    await user.click(within(unified).getByRole('button', { name: 'Aplicar' }));
+    expect(navigation.push).toHaveBeenLastCalledWith(
+      '/search?q=ana&lat=10.49&lng=-66.88&near=Caracas&radius=15',
+      { scroll: false },
+    );
   });
 });

@@ -27,6 +27,8 @@ type InvoicePaymentStepProps = {
   invoice: InvoiceDetail;
   method: PaymentMethod;
   payment: StartedPayment;
+  onChangeMethod: () => void;
+  onSubStepChange?: (stepNumber: number) => void;
   /** The amount in bolívares expired and a new one was fixed: the page shows it. */
   onPaymentRefreshed: (payment: StartedPayment) => void;
   /** The report was taken: the page moves on, and the button stays busy until it has. */
@@ -50,6 +52,8 @@ export function InvoicePaymentStep({
   invoice,
   method,
   payment,
+  onChangeMethod,
+  onSubStepChange,
   onPaymentRefreshed,
   onReported,
   onInReview,
@@ -94,8 +98,6 @@ export function InvoicePaymentStep({
           onSuccess: (started) => {
             onPaymentRefreshed(started);
             if (started.intent.amountVes.amount === attempt.amountVes.amount) {
-              // The same figure: the report goes again with the fresh
-              // attempt, there is nothing for the person to review.
               report.mutate({ body, attempt: started.intent });
             } else {
               toast.warning(t('pay.intentExpired'));
@@ -103,15 +105,12 @@ export function InvoicePaymentStep({
           },
         });
       } else if (error.code === 'ERR_5084') {
-        // Someone else's — another phone: nothing more is sent.
         toast(t('pay.alreadyInReview'));
         onInReview();
       }
     },
   });
 
-  // A renewal that failed says why — no rate of the day yet, mostly —;
-  // else the report's own failure, unless the step answered it already.
   const refreshFailureKey =
     refresh.error === null
       ? null
@@ -136,6 +135,8 @@ export function InvoicePaymentStep({
       expectedAmounts={[intent.amountVes.amount]}
       busy={report.isPending || report.isSuccess || refresh.isPending}
       failure={failureKey ? tRoot(failureKey) : null}
+      onChangeMethod={onChangeMethod}
+      {...(onSubStepChange ? { onSubStepChange } : {})}
       onSubmit={(body) => {
         if (report.isPending || refresh.isPending) return;
         refresh.reset();

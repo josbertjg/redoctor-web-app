@@ -53,12 +53,10 @@ type SearchResultsProps = {
 };
 
 /*
- * The results of the search in the address: the filters, the count and
- * what was looked for and where, the cards — ten at a time, the next as
- * the list's end comes into view —, and the map beside them. The first
- * page comes with the HTML; the rest, and a first page the server could
- * not read, come through the web's own search (app/lib/queries/search.ts).
- * Changing the search changes the address: the page renders anew.
+ * The results of the search in the address (Figma `4701:4379`): white filter
+ * pills and result count over the blue scene, the white specialist cards —
+ * ten at a time, the next as the list's end comes into view —, and the map
+ * beside them. Changing the search changes the address: the page renders anew.
  */
 export function SearchResults({
   query,
@@ -160,7 +158,7 @@ export function SearchResults({
   const withMap = googleMapsAvailable() && items.length > 0;
 
   return (
-    <div className="mx-auto w-full max-w-landing px-gutter pt-3 pb-24 lg:pt-4 lg:pb-16">
+    <div className="mx-auto w-full max-w-landing px-gutter pt-5 pb-24 sm:pt-7 lg:pb-16">
       <SearchFilters
         query={query}
         today={today}
@@ -170,9 +168,9 @@ export function SearchResults({
       />
       <div
         className={cn(
-          'mt-4',
+          'mt-5',
           withMap
-            ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,42%)] lg:gap-6'
+            ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,40%)] lg:gap-6'
             : 'mx-auto max-w-content',
         )}
       >
@@ -209,18 +207,18 @@ export function SearchResults({
           ) : (
             <>
               <header className="flex flex-col gap-1">
-                <h1 className="text-headline-sm text-text-primary">
+                <h1 className="text-title-lg font-semibold text-pure-white sm:text-headline-sm">
                   {t('search.web.title', { count: total })}
                 </h1>
-                <p className="text-body-md text-text-secondary">
+                <p className="text-body-md text-blue-50">
                   {criterion ? `${criterion} · ` : ''}
                   {where}
                 </p>
-                <p className="text-body-sm text-text-secondary">
+                <p className="text-body-sm text-blue-50">
                   {t('search.web.sortedBy')}
                 </p>
               </header>
-              <ol className="mt-4 flex flex-col gap-3">
+              <ol className="mt-4 flex flex-col gap-4">
                 {items.map((result) => (
                   <HoverSyncItem
                     key={result.id}
@@ -236,7 +234,7 @@ export function SearchResults({
                   </HoverSyncItem>
                 ))}
               </ol>
-              <div ref={foot} className="mt-3 flex flex-col gap-3">
+              <div ref={foot} className="mt-4 flex flex-col gap-4">
                 {results.isFetchingNextPage ? (
                   <>
                     <ResultCardSkeleton />
@@ -244,12 +242,13 @@ export function SearchResults({
                   </>
                 ) : nextPageFailed ? (
                   <div className="flex flex-col items-center gap-2 py-4 text-center">
-                    <p className="text-body-md text-text-secondary">
+                    <p className="text-body-md text-blue-50">
                       {t('search.web.pageFailed')}
                     </p>
                     <Button
                       variant="white"
                       size="small"
+                      shape="soft"
                       onClick={() => {
                         void results.fetchNextPage();
                       }}
@@ -258,7 +257,7 @@ export function SearchResults({
                     </Button>
                   </div>
                 ) : !results.hasNextPage && loaded > 3 ? (
-                  <p className="py-4 text-center text-body-sm text-text-secondary">
+                  <p className="py-4 text-center text-body-sm text-blue-50">
                     {t('search.web.endOfList')}
                   </p>
                 ) : null}

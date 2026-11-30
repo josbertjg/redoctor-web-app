@@ -41,16 +41,13 @@ type SpecialistCardProps = {
 };
 
 /*
- * One specialist, as the app's search card: photo, name with the verified
- * mark, every specialty, the rating when there are reviews, the nearest
- * office — with how far it is, which the app never says, when the list
- * was asked from a point — and the lowest price («$ 45», «Desde $ 25», «A
- * consultar»); then the next days of that office. The card opens the
- * profile; a day, the booking on it. The search's results and the
- * highlights (REDOC-177: the landing, the search with nothing asked) share
- * it, as the API shares the item. It renders on the server too: the
- * landing sends no search copy to the browser (only the avatar and the
- * row of days hydrate).
+ * One specialist, as the designer drew the search card (Figma `4701:4379`):
+ * circular photo, name with the verified mark, inline specialty and nearest
+ * office (with distance when the list was asked from a point), lowest price
+ * as a mint-green pill beside the rating, and the office's next seven days.
+ * The card opens the profile; a day, the booking on it. Shared by `/search`
+ * and the highlights (REDOC-177: the landing, the search with nothing asked);
+ * renders on the server too.
  */
 export function SpecialistCard({
   specialist,
@@ -77,6 +74,9 @@ export function SpecialistCard({
   const distance = showDistance ? specialist.office.distanceMeters : null;
   const cardId = specialistCardId(specialist.id);
   const Heading = headingLevel === 3 ? 'h3' : 'h2';
+  const specialtiesText = specialist.specialties
+    .map((specialty) => specialty.name)
+    .join(', ');
 
   return (
     <article
@@ -86,26 +86,26 @@ export function SpecialistCard({
       data-active={active || undefined}
       data-selected={selected || undefined}
       className={cn(
-        'relative flex flex-col gap-4 rounded-2xl bg-pure-white p-4 shadow-md ring-2 ring-transparent transition-[box-shadow,translate] duration-base ease-house',
-        'data-active:-translate-y-0.5 data-active:shadow-lg data-selected:ring-primary/40',
+        'relative flex flex-col gap-4 rounded-2xl bg-pure-white p-5 shadow-md ring-2 ring-transparent transition-[box-shadow,translate] duration-base ease-house',
+        'data-active:-translate-y-0.5 data-active:shadow-lg data-selected:ring-primary',
         entrance && 'animate-fade-up',
         className,
       )}
     >
-      <div className="flex gap-4">
+      <div className="flex items-start gap-4 sm:gap-5">
         {/* The photo and the name travel to the profile's as it opens
             (AGENTS.md §8, rule 13), and back to the card on the way back. */}
         <SharedTransition name={sharedNames.specialistPhoto(specialist.id)}>
           <Avatar
             name={specialist.name}
             src={specialist.photoUrl}
-            size="lg"
+            size="xl"
             decorative
-            className="shrink-0"
+            className="size-16 text-title-md sm:size-20 sm:text-title-lg"
           />
         </SharedTransition>
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <Heading className="flex items-start gap-1 text-title-md text-text-primary">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <Heading className="flex items-start gap-1.5 text-title-md font-bold text-text-primary sm:text-title-lg">
             {/* The whole card opens the profile: the name's link stretches
                 over it (its ::after), with no link inside another. The days
                 sit above it (the strip's z-index) and open the booking. */}
@@ -130,63 +130,64 @@ export function SpecialistCard({
               />
             ) : null}
           </Heading>
-          {specialist.specialties.length > 0 ? (
-            <p className="flex items-start gap-1 text-body-sm text-text-secondary">
-              <Icon icon={Stethoscope} size={16} className="mt-0.5 shrink-0" />
-              <span className="wrap-break-word">
-                {specialist.specialties
-                  .map((specialty) => specialty.name)
-                  .join(', ')}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-text-secondary">
+            {specialtiesText ? (
+              <span className="inline-flex items-center gap-1 wrap-break-word">
+                <Icon icon={Stethoscope} size={16} className="shrink-0" />
+                <span>{specialtiesText}</span>
               </span>
-            </p>
-          ) : null}
-          {count > 0 && average !== null && averageText !== null ? (
-            <p className="flex flex-wrap items-center gap-1 text-body-sm">
-              <StarsRating
-                value={average}
-                label={t('specialists.starsLabel', { rating: averageText })}
-              />
-              <span
-                aria-hidden="true"
-                className="font-semibold text-text-primary"
-              >
-                {averageText}
+            ) : null}
+            {specialtiesText ? <span aria-hidden="true">·</span> : null}
+            <span className="inline-flex items-center gap-1 wrap-break-word">
+              <Icon icon={LocationOn} size={16} className="shrink-0" />
+              <span>
+                <span className="font-medium text-blue-300 underline decoration-blue-300/60 underline-offset-2">
+                  {specialist.office.name}
+                </span>
+                {otherOffices > 0
+                  ? ` ${t('search.officesCount', { count: otherOffices })}`
+                  : null}
+                {distance !== null ? (
+                  <>
+                    {' · '}
+                    {t('search.web.distanceAway', {
+                      distance: formatDistance(distance),
+                    })}
+                  </>
+                ) : null}
               </span>
-              <span className="text-text-secondary">
-                ({count}{' '}
-                {count === 1 ? t('rating.review') : t('rating.reviews')})
-              </span>
-            </p>
-          ) : null}
-          <p className="flex items-start gap-1 text-body-sm text-text-secondary">
-            <Icon icon={LocationOn} size={16} className="mt-0.5 shrink-0" />
-            <span className="wrap-break-word">
-              <span className="font-medium text-text-primary">
-                {specialist.office.name}
-              </span>
-              {distance !== null ? (
-                <>
-                  {' · '}
-                  {t('search.web.distanceAway', {
-                    distance: formatDistance(distance),
-                  })}
-                </>
-              ) : null}
-              {otherOffices > 0
-                ? ` · ${t('search.officesCount', { count: otherOffices })}`
-                : null}
             </span>
-          </p>
-          <p
-            className={cn(
-              'text-body-md',
-              price === null
-                ? 'text-text-secondary'
-                : 'font-semibold text-text-primary',
-            )}
-          >
-            {price ?? t('search.priceOnRequestShort')}
-          </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
+            <span
+              className={cn(
+                'inline-flex items-center rounded-full px-3 py-1 tabular-nums',
+                price === null
+                  ? 'bg-surface-variant text-label-md text-text-secondary'
+                  : 'bg-green-50 text-label-lg font-semibold text-green-700',
+              )}
+            >
+              {price ?? t('search.priceOnRequestShort')}
+            </span>
+            {count > 0 && average !== null && averageText !== null ? (
+              <span className="inline-flex flex-wrap items-center gap-1 text-body-sm">
+                <StarsRating
+                  value={average}
+                  label={t('specialists.starsLabel', { rating: averageText })}
+                />
+                <span
+                  aria-hidden="true"
+                  className="font-semibold text-text-primary"
+                >
+                  {averageText}
+                </span>
+                <span className="text-text-secondary">
+                  ({count}{' '}
+                  {count === 1 ? t('rating.review') : t('rating.reviews')})
+                </span>
+              </span>
+            ) : null}
+          </div>
         </div>
       </div>
       <AvailabilityStrip
@@ -194,6 +195,7 @@ export function SpecialistCard({
         specialistName={specialist.name}
         officeId={specialist.office.id}
         days={specialist.days}
+        className="mt-auto"
       />
     </article>
   );

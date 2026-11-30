@@ -163,17 +163,50 @@ const noDialog = () =>
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-async function pickBank(query: string, label: string) {
-  await userEvent.click(screen.getByRole('button', { name: /Banco usado/ }));
-  const picker = await screen.findByRole('dialog', {
+async function pickBankInline(query: string, label: string) {
+  await screen.findByRole('heading', {
+    level: 1,
     name: '¿Qué banco usaste?',
   });
+  await userEvent.type(screen.getByLabelText('Busca tu banco aquí'), query);
+  await userEvent.click(screen.getByRole('button', { name: label }));
+  await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+}
+
+async function advanceThroughReport(options: {
+  originLabel: 'Número de teléfono' | 'Cuenta de origen';
+  origin: string;
+  reference: string;
+  bankQuery: string;
+  bankLabel: string;
+}) {
+  await screen.findByRole('heading', { level: 1, name: 'Realiza el pago' });
+  await userEvent.click(screen.getByRole('button', { name: 'Ya pagué' }));
+
   await userEvent.type(
-    within(picker).getByLabelText('Busca tu banco aquí'),
-    query,
+    await screen.findByLabelText(options.originLabel),
+    options.origin,
   );
-  await userEvent.click(within(picker).getByRole('button', { name: label }));
-  await noDialog();
+  await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+  await userEvent.type(
+    await screen.findByLabelText('Número de referencia'),
+    options.reference,
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+  await pickBankInline(options.bankQuery, options.bankLabel);
+
+  await screen.findByRole('heading', {
+    level: 1,
+    name: '¿Qué día hiciste el pago?',
+  });
+  await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+  await screen.findByRole('heading', {
+    level: 1,
+    name: 'Confirma los datos del pago',
+  });
 }
 
 beforeAll(() => {
@@ -223,7 +256,9 @@ describe('PayFlow', () => {
         name: '¿Cómo vas a pagar?',
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Paso 1 de 2')).toBeInTheDocument();
+    expect(
+      screen.getByRole('progressbar', { name: 'Paso 1 de 7' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Plan Profesional')).toBeInTheDocument();
     expect(await screen.findAllByText('$ 30')).toHaveLength(2);
     expect(
@@ -267,7 +302,9 @@ describe('PayFlow', () => {
       await screen.findByRole('heading', { level: 1, name: 'Realiza el pago' }),
     ).toBeInTheDocument();
     expect(checkouts).toEqual([]);
-    expect(screen.getByText('Paso 2 de 2')).toBeInTheDocument();
+    expect(
+      screen.getByRole('progressbar', { name: 'Paso 2 de 7' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Bs 958,71')).toBeInTheDocument();
     expect(
       screen.getByText('Equivale a $ 24 · Tasa del día Bs 39,95'),
@@ -276,17 +313,88 @@ describe('PayFlow', () => {
     expect(screen.queryByText(/Este monto vale hasta/)).not.toBeInTheDocument();
     expect(screen.getByText('(0102) Banco de Venezuela')).toBeInTheDocument();
     expect(screen.getByText('04141234567')).toBeInTheDocument();
-    expect(screen.getByLabelText('Monto en bolívares')).toHaveValue('958,71');
+    expect(await axe(container)).toHaveNoViolations();
 
-    await userEvent.type(
-      screen.getByLabelText('Número de referencia'),
-      '00123456',
-    );
-    await pickBank('banesco', '(0134) Banesco');
+    await userEvent.click(screen.getByRole('button', { name: 'Ya pagué' }));
+
+    // Step 3: payer phone, validated before advancing.
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: '¿Desde qué número pagaste?',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('progressbar', { name: 'Paso 3 de 7' }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(
+      await screen.findByText(
+        'Escribe un número de celular venezolano, como 0414 123 4567.',
+      ),
+    ).toBeInTheDocument();
     await userEvent.type(
       screen.getByLabelText('Número de teléfono'),
       '4141234567',
     );
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    // Step 4: reference, validated before advancing.
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Ingresa el número de referencia',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('progressbar', { name: 'Paso 4 de 7' }),
+    ).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Número de referencia'), '123');
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(
+      await screen.findByText('Debe tener entre 6 y 22 dígitos.'),
+    ).toBeInTheDocument();
+    await userEvent.clear(screen.getByLabelText('Número de referencia'));
+    await userEvent.type(
+      screen.getByLabelText('Número de referencia'),
+      '00123456',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    // Step 5: inline searchable bank list.
+    expect(
+      await screen.findByRole('progressbar', { name: 'Paso 5 de 7' }),
+    ).toBeInTheDocument();
+    await pickBankInline('banesco', '(0134) Banesco');
+
+    // Step 6: quick date radio choices (Hoy preselected).
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: '¿Qué día hiciste el pago?',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('progressbar', { name: 'Paso 6 de 7' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /^Hoy,/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /^Ayer,/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('radio', { name: 'Otra fecha' }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    // Step 7: confirm summary + prefilled Bs amount.
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Confirma los datos del pago',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('progressbar', { name: 'Paso 7 de 7' }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Monto en bolívares')).toHaveValue('958,71');
     expect(await axe(container)).toHaveNoViolations();
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
 
@@ -321,6 +429,22 @@ describe('PayFlow', () => {
       'href',
       '/panel',
     );
+    // «Ese no es el pago» opens the support sheet with WhatsApp help and link to subscription.
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Ese no es el pago' }),
+    );
+    const helpSheet = await screen.findByRole('dialog', {
+      name: '¿Te equivocaste al reportar el pago?',
+    });
+    expect(
+      within(helpSheet).getByRole('link', {
+        name: 'Escribir por WhatsApp a Redoctor, +58 424 0000002',
+      }),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      within(helpSheet).getByRole('button', { name: 'Cerrar' }),
+    );
+    await noDialog();
     // Nothing left halfway once the payment is reported.
     expect(readPaymentDraft(user.id)).toBeNull();
     expect(await axe(container)).toHaveNoViolations();
@@ -355,12 +479,13 @@ describe('PayFlow', () => {
     expect(screen.getByText('Redoctor C.A.')).toBeInTheDocument();
     expect(screen.getByText('Corriente')).toBeInTheDocument();
 
-    await userEvent.type(
-      screen.getByLabelText('Número de referencia'),
-      '987654321',
-    );
-    await pickBank('mercantil', '(0105) Banco Mercantil');
-    await userEvent.type(screen.getByLabelText('Cuenta de origen'), '1234');
+    await advanceThroughReport({
+      originLabel: 'Cuenta de origen',
+      origin: '1234',
+      reference: '987654321',
+      bankQuery: 'mercantil',
+      bankLabel: '(0105) Banco Mercantil',
+    });
     const amount = screen.getByLabelText('Monto en bolívares');
     await userEvent.clear(amount);
     await userEvent.type(amount, '1000');
@@ -476,16 +601,13 @@ describe('PayFlow', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: 'Pago móvil' }),
     );
-    await screen.findByRole('heading', { level: 1, name: 'Realiza el pago' });
-    await userEvent.type(
-      screen.getByLabelText('Número de referencia'),
-      '00123456',
-    );
-    await pickBank('banesco', '(0134) Banesco');
-    await userEvent.type(
-      screen.getByLabelText('Número de teléfono'),
-      '4141234567',
-    );
+    await advanceThroughReport({
+      originLabel: 'Número de teléfono',
+      origin: '4141234567',
+      reference: '00123456',
+      bankQuery: 'banesco',
+      bankLabel: '(0134) Banesco',
+    });
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
 
     expect(
@@ -494,9 +616,7 @@ describe('PayFlow', () => {
       ),
     ).toBeInTheDocument();
     expect(await screen.findByText('Bs 1.250,00')).toBeInTheDocument();
-    expect(screen.getByLabelText('Número de referencia')).toHaveValue(
-      '00123456',
-    );
+    expect(screen.getByText('00123456')).toBeInTheDocument();
     expect(reports).toHaveLength(1);
 
     // The typed amount no longer matches the new one: the sheet asks, as the app does.
@@ -677,15 +797,13 @@ describe('PayFlow, changing plan (?plan=)', () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText('Bs 541,27')).toBeInTheDocument();
-    await userEvent.type(
-      screen.getByLabelText('Número de referencia'),
-      '00123456',
-    );
-    await pickBank('banesco', '(0134) Banesco');
-    await userEvent.type(
-      screen.getByLabelText('Número de teléfono'),
-      '4141234567',
-    );
+    await advanceThroughReport({
+      originLabel: 'Número de teléfono',
+      origin: '4141234567',
+      reference: '00123456',
+      bankQuery: 'banesco',
+      bankLabel: '(0134) Banesco',
+    });
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
 
     expect(
@@ -744,12 +862,13 @@ describe('PayFlow, changing plan (?plan=)', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: 'Transferencia' }),
     );
-    await userEvent.type(
-      await screen.findByLabelText('Número de referencia'),
-      '987654321',
-    );
-    await pickBank('mercantil', '(0105) Banco Mercantil');
-    await userEvent.type(screen.getByLabelText('Cuenta de origen'), '1234');
+    await advanceThroughReport({
+      originLabel: 'Cuenta de origen',
+      origin: '1234',
+      reference: '987654321',
+      bankQuery: 'mercantil',
+      bankLabel: '(0105) Banco Mercantil',
+    });
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
 
     expect(
@@ -1073,15 +1192,13 @@ describe('PayFlow, on a quote (REDOC-363)', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: 'Pago móvil' }),
     );
-    await userEvent.type(
-      await screen.findByLabelText('Número de referencia'),
-      '00123456',
-    );
-    await pickBank('banesco', '(0134) Banesco');
-    await userEvent.type(
-      screen.getByLabelText('Número de teléfono'),
-      '4141234567',
-    );
+    await advanceThroughReport({
+      originLabel: 'Número de teléfono',
+      origin: '4141234567',
+      reference: '00123456',
+      bankQuery: 'banesco',
+      bankLabel: '(0134) Banesco',
+    });
   }
 
   /** `POST /billing/me/checkout` that first answers ERR_5125 with `next`, then takes it. */
@@ -1215,27 +1332,42 @@ describe('PayFlow, on a quote (REDOC-363)', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: 'Pago móvil' }),
     );
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Ya pagué' }),
+    );
+    await userEvent.type(
+      await screen.findByLabelText('Número de teléfono'),
+      '4141234567',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     await userEvent.type(
       await screen.findByLabelText('Número de referencia'),
       '00123456',
     );
-    await userEvent.type(
-      screen.getByLabelText('Número de teléfono'),
-      '4141234567',
-    );
 
+    // Go back through origin and instructions to Step 1 (method).
+    await userEvent.click(screen.getByRole('button', { name: 'Volver' }));
     await userEvent.click(
-      screen.getByRole('button', { name: 'Cambiar la forma de pago' }),
+      await screen.findByRole('button', { name: 'Volver' }),
+    );
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Volver' }),
     );
     await userEvent.click(
       await screen.findByRole('button', { name: 'Transferencia' }),
     );
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Ya pagué' }),
+    );
 
-    // The reference stays; a phone is no account, so the origin starts empty.
+    // A phone is no account, so the origin starts empty; the reference stays on step 4.
+    const accountOrigin = await screen.findByLabelText('Cuenta de origen');
+    expect(accountOrigin).toHaveValue('');
+    await userEvent.type(accountOrigin, '1234');
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(await screen.findByLabelText('Número de referencia')).toHaveValue(
       '00123456',
     );
-    expect(screen.getByLabelText('Cuenta de origen')).toHaveValue('');
   });
 
   it('offers only the ways to pay there is an account for', async () => {
@@ -1401,16 +1533,15 @@ describe('PayFlow, on a quote (REDOC-363)', () => {
       screen.getByRole('button', { name: 'Seguir donde lo dejé' }),
     );
 
-    // Back on paying, what was typed still there.
+    // Resumes straight on step 7 (Confirma los datos del pago), what was typed still there.
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Realiza el pago' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Confirma los datos del pago',
+      }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText('Número de referencia')).toHaveValue(
-      '00123456',
-    );
-    expect(screen.getByLabelText('Número de teléfono')).toHaveValue(
-      '4141234567',
-    );
+    expect(screen.getByText('00123456')).toBeInTheDocument();
+    expect(screen.getByText('0414 123 4567')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
     expect(
       await screen.findByRole('heading', {
@@ -1470,6 +1601,70 @@ describe('PayFlow, on a quote (REDOC-363)', () => {
       expect.objectContaining({
         quoteId: quoteIdFor(planIds.professional, null, 7),
         payment: expect.objectContaining({ amountVes: 114000 }) as unknown,
+      }),
+    ]);
+  });
+
+  it('picks a custom payment date via «Otra fecha» and edits a datum from step 7', async () => {
+    const checkouts = recordBodies('/billing/me/checkout');
+    const { container } = renderPay();
+    await openProfessional();
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Pago móvil' }),
+    );
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Ya pagué' }),
+    );
+    await userEvent.type(
+      await screen.findByLabelText('Número de teléfono'),
+      '4141234567',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    await userEvent.type(
+      await screen.findByLabelText('Número de referencia'),
+      '00123456',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    await pickBankInline('banesco', '(0134) Banesco');
+
+    // Choose «Otra fecha» on step 6 and pick Yesterday's date via the date field.
+    await userEvent.click(
+      await screen.findByRole('radio', { name: 'Otra fecha' }),
+    );
+    const dateInput = screen.getByLabelText('Fecha');
+    const customDate = todayInCaracas();
+    await userEvent.clear(dateInput);
+    await userEvent.type(dateInput, customDate);
+    expect(await axe(container)).toHaveNoViolations();
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    // From step 7, jump straight back to edit the reference; «Continuar» returns directly to step 7!
+    await screen.findByRole('heading', {
+      level: 1,
+      name: 'Confirma los datos del pago',
+    });
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Editar: Número de referencia' }),
+    );
+    const refInput = await screen.findByLabelText('Número de referencia');
+    await userEvent.clear(refInput);
+    await userEvent.type(refInput, '99887766');
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByText('99887766')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Estamos verificando tu pago',
+      }),
+    ).toBeInTheDocument();
+    expect(checkouts).toEqual([
+      expect.objectContaining({
+        payment: expect.objectContaining({
+          reference: '99887766',
+          paidOn: customDate,
+        }) as unknown,
       }),
     ]);
   });

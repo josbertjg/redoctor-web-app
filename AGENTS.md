@@ -271,12 +271,12 @@ app/                                  # The application: routes, UI and logic
     _data/legal-sections.ts           #   each document's sections, in order
     (account/page.tsx, /account, is not built: the deletion lives on /delete-account, the page the stores ask for)
   (billing)/                          # module: specialist payment (M13)
-    layout.tsx · error.tsx            #   <PanelFrame width="narrow"> around every page below, kept as the person moves between them; the error inside it
-    panel/subscription/page.tsx       #   /panel/subscription — «Mi suscripción»
+    layout.tsx · error.tsx            #   <PanelFrame> on the blue scene around every page below; `panel/subscription/layout.tsx` wraps subscription pages in <PanelSurface width="narrow">
+    panel/subscription/layout.tsx · page.tsx   # /panel/subscription — «Mi suscripción»
     panel/subscription/invoices/page.tsx · [invoiceId]/page.tsx   # the receipts (`?status=`) and a receipt
     panel/subscription/balance/page.tsx · coupons/page.tsx        # the balance; «Mis cupones»
-    pay/page.tsx                      #   /pay[?plan=|?view=plans|?invoice=] — the payment, the plans and the change of plan; out of `/panel/`, listed by no app (§6)
-    _components/                      #   use-quoted-payment (the quote, the draft, «Confirmar», ERR_5125), quote-changed-sheet, invoice-payment-step; subscription-flow, subscription-view (+ entitlements-card, subscription-sections, subscription-action-sheet, apply-coupon-sheet, billing-account-sheet, collapse), subscription-load-error, invoices-flow, invoice-flow, invoice-card, balance-flow, balance-pieces, coupons-flow, coupon-pieces, paged-list-foot, list-notice, section-header, pay-flow, plans-view, plan-benefits, change-plan-view, pay-view, method-step, payment-step, payment-totals, coupon-sheet, bank-picker, different-amount-sheet, payment-done, copy-button, detail-list, pay-skeleton
+    pay/page.tsx                      #   /pay[?plan=|?view=plans|?invoice=] — the payment wizard, the plans and the change of plan; out of `/panel/`, listed by no app (§6)
+    _components/                      #   use-quoted-payment (the quote, the draft, «Confirmar», ERR_5125), quote-changed-sheet, invoice-payment-step; subscription-flow, subscription-view (+ entitlements-card, subscription-sections, subscription-action-sheet, apply-coupon-sheet, billing-account-sheet, collapse), subscription-load-error, invoices-flow, invoice-flow, invoice-card, balance-flow, balance-pieces, coupons-flow, coupon-pieces, paged-list-foot, list-notice, section-header, pay-flow, plans-view, plan-benefits, change-plan-view, pay-view, wizard-card, method-step, payment-step, report-steps, payment-totals, coupon-sheet, different-amount-sheet, payment-done, copy-button, detail-list, pay-skeleton
   (bridges)/                          # module: pages that only open the app, noindex (M11)
     layout.tsx
     home/[[...rest]]/                 #   the app's internal paths; every page under /panel/ is the panel's own (M13, M14)
@@ -3376,6 +3376,28 @@ written out in full, or Next.js does not inline it).
   to `develop`, which deploys `dev.redoctorapp.com`; `master` and
   `redoctorapp.com` move only when he says so (§0). As built: §6
   «Environments».
+
+### Decided (2026-11-30)
+
+- **The search results and payment wizard redesigns, from Figma (the owner's
+  «quiero que implementemos el rediseño visual del search y el nuevo
+  wizard/rediseño del flujo de pagos», spec
+  `docs/superpowers/specs/2026-11-30-search-and-pay-redesign-design.md`):**
+  - **`/search` (`4701:4379`):** brand-blue scene with `Swirl` and floating
+    white pill header (`SearchHeader`), white filter pills (`Disponibilidad`,
+    `Distancia`, unified `Filtros` sheet and `Restablecer`) and white result
+    count over blue, `SpecialistCard` with 80 px portrait, inline specialty +
+    `blue-300` office link, `bg-green-50 text-green-700` price pill, 7-day
+    `AvailabilityStrip` (no static «Patrocinado» badge), and 44 px circular
+    specialist photo pins on Google Maps (`map-markers.ts`) with initials
+    fallback and `unoptimized` `<img>`.
+  - **`/pay` (`4799:509`, `4801:*`):** centered white `WizardCard` over the
+    blue `PanelFrame` scene (`PanelSurface` moved to
+    `panel/subscription/layout.tsx`), 7-segment progress bar reconciling
+    Figma with the app's and API's seven steps (`method` → `instructions` →
+    `origin` → `reference` → `bank` → `date` → `confirm` + `done` under the
+    green wipe), 2×2 summary grid on `PaymentDone`, and «Ese no es el pago»
+    opening a support help `Sheet` (`SupportLinks` + link to `/panel/subscription`).
 
 ### Improvements noted (not scheduled)
 

@@ -1067,6 +1067,10 @@
       },
       "date": {
         "title": "¿Qué día hiciste el pago?",
+        "today": "Hoy, {date}",
+        "yesterday": "Ayer, {date}",
+        "weekdayDate": "{weekday}, {date}",
+        "other": "Otra fecha",
         "invalid": "Elige un día que no sea futuro."
       },
       "confirm": {
@@ -1080,7 +1084,10 @@
         "pendingDescription": "Te avisaremos en cuanto lo aprobemos.",
         "activatedTitle": "¡Tu plan ha sido activado!",
         "activatedDescription": "Tu cupón {code} cubrió el 100 % del plan {plan}. Prepárate para recibir a tus pacientes en Redoctor.",
-        "goHome": "Ir al inicio"
+        "goHome": "Ir al inicio",
+        "wrongPayment": "Ese no es el pago",
+        "wrongPaymentTitle": "¿Te equivocaste al reportar el pago?",
+        "wrongPaymentDescription": "Este reporte ya está en revisión por nuestro equipo. Escríbenos para corregirlo cuanto antes o revisa el estado desde tu suscripción."
       },
       "couponDropped": "Quitamos tu cupón",
       "otherUnpaid": "Tienes una suscripción sin pagar del plan {plan}. Págala o descártala desde Mi suscripción para elegir otro.",
