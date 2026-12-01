@@ -27,7 +27,7 @@ const buttonVariants = cva(
         secondary:
           'bg-secondary text-on-secondary shadow-xs hover:bg-green-600 active:bg-green-700',
         white:
-          'border-border bg-white-50 text-primary shadow-sm hover:bg-white-200 active:bg-white-300',
+          'border-grey-200 bg-pure-white text-primary shadow-sm hover:bg-white-200 active:bg-white-300',
         error:
           'bg-error text-on-primary shadow-xs hover:bg-error-600 active:bg-error-700',
       },

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import Link from 'next/link';
 
@@ -17,6 +17,7 @@ import { cn } from '@/app/lib/utils';
 import { Avatar } from '@/app/ui/avatar';
 import { Button } from '@/app/ui/button';
 import { Icon } from '@/app/ui/icons';
+import { useReducedMotion } from '@/app/ui/motion';
 import { Sheet } from '@/app/ui/sheet';
 
 import { ResultsMap } from './results-map';
@@ -79,10 +80,10 @@ export function MapPanel({
 
   return (
     <>
-      {/* Laptops and up: beside the list. */}
+      {/* Laptops and up: beside the list, fitting above the fold at scrollY=0. */}
       <aside
         aria-label={t('map')}
-        className="hidden lg:sticky lg:top-24 lg:block lg:h-[calc(100dvh-7.5rem)] lg:self-start"
+        className="hidden lg:sticky lg:top-6 lg:block lg:h-[calc(100dvh-16.5rem)] lg:min-h-96 lg:self-start"
       >
         {map('h-full overflow-hidden rounded-2xl shadow-md')}
       </aside>
@@ -124,8 +125,30 @@ function SelectedCard({
   onClose: () => void;
 }) {
   const t = useTranslations();
+  const reducedMotion = useReducedMotion();
+  const cardRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const node = cardRef.current;
+    if (
+      !node ||
+      typeof node.getBoundingClientRect !== 'function' ||
+      typeof node.scrollIntoView !== 'function'
+    ) {
+      return;
+    }
+    const rect = node.getBoundingClientRect();
+    if (rect.bottom > window.innerHeight || rect.top < 0) {
+      node.scrollIntoView({
+        block: 'nearest',
+        behavior: reducedMotion ? 'auto' : 'smooth',
+      });
+    }
+  }, [result.id, reducedMotion]);
+
   return (
     <section
+      ref={cardRef}
       aria-label={t('search.web.selectedOnMap')}
       className="absolute inset-x-3 bottom-3 z-10 flex animate-fade-up items-center gap-3 rounded-2xl bg-pure-white p-3 shadow-lg"
     >

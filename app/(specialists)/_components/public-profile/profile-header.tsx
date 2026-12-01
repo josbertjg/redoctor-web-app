@@ -77,9 +77,9 @@ export function ProfileHeader({ profile }: { profile: SpecialistProfile }) {
             ) : null}
           </div>
           {firstSpecialty ? (
-            <p className="inline-flex max-w-full items-center gap-1.5 self-start rounded-full bg-secondary px-2.5 py-1 text-body-xs font-medium text-pure-white">
+            <p className="inline-flex max-w-full items-center gap-1.5 self-start rounded-2xl bg-secondary px-2.5 py-1 text-body-xs font-medium text-pure-white">
               <Icon icon={Stethoscope} size={16} className="shrink-0" />
-              <span className="truncate">
+              <span className="line-clamp-2 wrap-break-word">
                 {firstSpecialty.name}
                 {otherSpecialties.length > 0
                   ? ` ${t('search.specialtiesCount', { count: otherSpecialties.length })}`

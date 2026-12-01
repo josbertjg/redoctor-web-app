@@ -202,13 +202,12 @@ export default async function SpecialistProfilePage({
                         ]}
                       />
                       <ProfileContent profile={profile} />
-                      <div className="mt-4 rounded-xl bg-pure-white p-4 shadow-sm lg:hidden">
-                        <OpenInAppButton
-                          path={routes.specialist(profile.id)}
-                          desktop="none"
-                          variant="white"
-                        />
-                      </div>
+                      <OpenInAppButton
+                        path={routes.specialist(profile.id)}
+                        desktop="none"
+                        variant="white"
+                        className="mt-4 rounded-xl bg-pure-white p-4 shadow-sm sm:w-full lg:hidden"
+                      />
                     </div>
                     {/* Beside the profile while it scrolls; taller than the
                       screen, its body scrolls inside its rounded card. */}

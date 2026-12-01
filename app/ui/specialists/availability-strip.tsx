@@ -50,7 +50,7 @@ export function AvailabilityStrip({
   }
 
   const cell =
-    'flex min-h-15 min-w-20 shrink-0 snap-start flex-col items-center justify-center gap-0.5 rounded-md px-2.5 py-2 text-center';
+    'flex min-h-15 min-w-18 shrink-0 snap-start flex-col items-center justify-center gap-0.5 rounded-md px-2 py-2 text-center';
 
   return (
     <FadingRow
@@ -60,7 +60,7 @@ export function AvailabilityStrip({
       // taps. The snap counts from the padding: the first day starts whole,
       // the row unscrolled, and only the far side fades.
       className={cn(
-        'relative z-10 -mx-5 flex snap-x scroll-px-5 scrollbar-none gap-2 overflow-x-auto px-5',
+        'relative z-10 -mx-5 flex snap-x scroll-px-5 scrollbar-none gap-1.5 overflow-x-auto px-5',
         className,
       )}
     >
@@ -111,7 +111,7 @@ export function AvailabilityStrip({
         rel="nofollow"
         className={cn(
           cell,
-          'border border-divider bg-pure-white text-label-lg text-primary transition-[background-color,border-color] duration-fast ease-house outline-none hover:border-primary hover:bg-info-light focus-visible:ring-3 focus-visible:ring-ring/50',
+          'border border-divider bg-pure-white px-2.5 text-label-md font-semibold whitespace-nowrap text-primary transition-[background-color,border-color] duration-fast ease-house outline-none hover:border-primary hover:bg-info-light focus-visible:ring-3 focus-visible:ring-ring/50',
         )}
       >
         {t('search.web.moreDates')}

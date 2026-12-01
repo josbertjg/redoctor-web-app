@@ -19,8 +19,8 @@ import { venezuelaCenter } from '../search/location';
 
 export const publicProfilesTag = 'public-profiles';
 
-/** A new profile reaches the sitemap within a day; crawlers read it less often. */
-const REVALIDATE_SECONDS = 86_400;
+/** A new profile reaches the sitemap within an hour; crawlers read it less often. */
+const REVALIDATE_SECONDS = 3_600;
 
 /** The API's largest page. */
 const PAGE_SIZE = 50;

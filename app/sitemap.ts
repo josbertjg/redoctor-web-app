@@ -10,7 +10,7 @@ import { absoluteUrl } from '@/app/lib/site';
  * The public pages: the landing, the legal pages (M10) and every public
  * profile (M8) the API lists — the one way a crawler finds a profile, since
  * a search is not indexed (AGENTS.md §4). Built per request, never at build
- * time (`connection()`): the profiles come from the Data Cache a day at a
+ * time (`connection()`): the profiles come from the Data Cache an hour at a
  * time (app/lib/data/public-profiles.ts), and a build calls no API.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
