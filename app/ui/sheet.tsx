@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode, type Ref } from 'react';
 
 import ArrowBack from '@material-symbols/svg-400/rounded/arrow_back.svg?svgr';
 import Close from '@material-symbols/svg-400/rounded/close.svg?svgr';
@@ -27,7 +27,14 @@ type SheetProps = {
    * time): an arrow before the title goes back to it.
    */
   onBack?: (() => void) | undefined;
-  className?: string;
+  /**
+   * Breakpoint up to which the dialog behaves as a draggable bottom sheet
+   * (`sm` = phones < 640px by default; `lg` = phones and tablets < 1024px).
+   */
+  mobileMode?: 'sm' | 'lg' | undefined;
+  /** Optional ref to the inner scrollable body container. */
+  bodyRef?: Ref<HTMLDivElement> | undefined;
+  className?: string | undefined;
 };
 
 /**
@@ -67,6 +74,8 @@ export function Sheet({
   children,
   footer,
   onBack,
+  mobileMode = 'sm',
+  bodyRef,
   className,
 }: SheetProps) {
   const t = useTranslations();
@@ -115,10 +124,17 @@ export function Sheet({
                 }
               }}
               className={cn(
-                'fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-2xl bg-background shadow-lg outline-none',
+                'fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col overflow-hidden rounded-t-2xl bg-background shadow-lg outline-none',
                 'data-[state=closed]:animate-sheet-down data-[state=open]:animate-sheet-up',
-                'sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-h-[85dvh] sm:w-[calc(100%-2*var(--spacing-gutter))] sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl',
-                'sm:data-[state=closed]:animate-fade-out sm:data-[state=open]:animate-scale-in',
+                mobileMode === 'lg'
+                  ? [
+                      'lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-1/2 lg:max-h-[85dvh] lg:w-[calc(100%-2*var(--spacing-gutter))] lg:max-w-md lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-2xl',
+                      'lg:data-[state=closed]:animate-fade-out lg:data-[state=open]:animate-scale-in',
+                    ]
+                  : [
+                      'sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-h-[85dvh] sm:w-[calc(100%-2*var(--spacing-gutter))] sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl',
+                      'sm:data-[state=closed]:animate-fade-out sm:data-[state=open]:animate-scale-in',
+                    ],
                 className,
               )}
             >
@@ -127,11 +143,19 @@ export function Sheet({
                 onPointerDown={(event) => {
                   drag.start(event);
                 }}
-                className="flex shrink-0 cursor-grab touch-none justify-center pt-3 pb-1 sm:hidden"
+                className={cn(
+                  'flex shrink-0 cursor-grab touch-none justify-center pt-3 pb-1',
+                  mobileMode === 'lg' ? 'lg:hidden' : 'sm:hidden',
+                )}
               >
                 <span className="h-1.5 w-10 rounded-full bg-grey-300" />
               </div>
-              <header className="flex shrink-0 items-start gap-3 px-gutter pt-2 pb-3 sm:px-6 sm:pt-6">
+              <header
+                className={cn(
+                  'flex shrink-0 items-start gap-3 px-gutter pt-2 pb-3 sm:px-6',
+                  mobileMode === 'lg' ? 'lg:pt-6' : 'sm:pt-6',
+                )}
+              >
                 {onBack ? (
                   <button
                     type="button"
@@ -159,11 +183,19 @@ export function Sheet({
                   <Icon icon={Close} size={24} />
                 </Dialog.Close>
               </header>
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-gutter pb-4 sm:px-6">
+              <div
+                ref={bodyRef}
+                className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-gutter pb-4 sm:px-6"
+              >
                 {children}
               </div>
               {footer ? (
-                <footer className="shrink-0 border-t border-divider px-gutter pt-3 pb-[max(env(safe-area-inset-bottom),--spacing(3))] sm:px-6 sm:pb-6">
+                <footer
+                  className={cn(
+                    'shrink-0 border-t border-divider bg-background px-gutter pt-3 pb-[max(env(safe-area-inset-bottom),--spacing(3))] sm:px-6',
+                    mobileMode === 'lg' ? 'lg:pb-6' : 'sm:pb-6',
+                  )}
+                >
                   {footer}
                 </footer>
               ) : null}

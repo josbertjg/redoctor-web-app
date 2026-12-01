@@ -32,6 +32,8 @@ import {
 import { LoadFailure } from '@/app/ui/appointments/load-failure';
 import { ChoiceCards } from '@/app/ui/choice-cards';
 import { IdentityDocumentField } from '@/app/ui/identity-document-field';
+import { useReducedMotion } from '@/app/ui/motion';
+import { warnMissing } from '@/app/ui/scroll-to-missing';
 import { Skeleton } from '@/app/ui/skeleton';
 import { TextField } from '@/app/ui/text-field';
 
@@ -80,6 +82,7 @@ export function PatientStep({
 }: PatientStepProps) {
   const t = useTranslations();
   const words = usePriceWords();
+  const reducedMotion = useReducedMotion();
   const services = useQuery(
     officeServicesQueryOptions(user, officeId, knownReasons),
   );
@@ -166,14 +169,19 @@ export function PatientStep({
               attendee,
             });
           },
-          () => {
+          (fieldErrors) => {
+            const message = fieldErrors.reasonId
+              ? t('appointments.missing.reason')
+              : fieldErrors.who
+                ? t('appointments.missing.who')
+                : (fieldErrors.terceroId?.message ??
+                  t('appointments.missing.patientData'));
             requestAnimationFrame(() => {
               const invalid = formElement.querySelector<HTMLElement>(
                 '[aria-invalid="true"]',
               );
-              invalid
-                ?.closest('div, fieldset')
-                ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+              const block = invalid?.closest('div, fieldset') ?? invalid;
+              warnMissing(message, block, reducedMotion);
             });
           },
         )(event);

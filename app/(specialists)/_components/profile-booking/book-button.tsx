@@ -50,3 +50,26 @@ export function BookButton({ className }: { className?: string }) {
     </Button>
   );
 }
+
+/**
+ * Floating mobile CTA bar at the bottom of the public profile (`< lg`),
+ * mirroring the mobile app's persistent «Agendar cita» bar and opening the
+ * booking Bottom Sheet from the bottom edge of the phone.
+ */
+export function FloatingBookBar({ className }: { className?: string }) {
+  const booking = useProfileBooking();
+  if (booking.offer === 'none') return null;
+
+  return (
+    <div
+      className={cn(
+        'fixed inset-x-0 bottom-0 z-20 animate-fade-up border-t border-divider bg-pure-white/95 px-gutter pt-3 pb-[max(env(safe-area-inset-bottom),--spacing(3))] shadow-lg backdrop-blur-md',
+        className,
+      )}
+    >
+      <div className="mx-auto w-full max-w-content">
+        <BookButton className="w-full" />
+      </div>
+    </div>
+  );
+}

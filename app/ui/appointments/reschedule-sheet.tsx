@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -27,6 +27,8 @@ import { cn } from '@/app/lib/utils';
 import { SlotPicker } from '@/app/ui/appointments/slot-picker';
 import { Button } from '@/app/ui/button';
 import { FieldError } from '@/app/ui/field-error';
+import { useReducedMotion } from '@/app/ui/motion';
+import { missingBookingSection, warnMissing } from '@/app/ui/scroll-to-missing';
 import { Sheet, type SheetStep } from '@/app/ui/sheet';
 import { toast } from '@/app/ui/toast';
 
@@ -65,6 +67,8 @@ export function useRescheduleStep({
 }: RescheduleOptions): SheetStep & { pending: boolean; reset: () => void } {
   const t = useTranslations();
   const queryClient = useQueryClient();
+  const reducedMotion = useReducedMotion();
+  const bodyScope = useRef<HTMLDivElement>(null);
   const [today] = useState(() => todayInCaracas());
   const [month, setMonth] = useState(() => startMonth(appointment, today));
   const [day, setDay] = useState<string | null>(null);
@@ -147,6 +151,16 @@ export function useRescheduleStep({
             if (reschedule.isPending) return;
             if (day === null || time === null) {
               setProblem(t('appointments.detail.rescheduleHint'));
+              warnMissing(
+                day === null
+                  ? t('appointments.missing.date')
+                  : t('appointments.missing.slot'),
+                missingBookingSection(
+                  bodyScope.current,
+                  day === null ? 'date' : 'slot',
+                ),
+                reducedMotion,
+              );
               return;
             }
             setProblem(null);
@@ -158,7 +172,7 @@ export function useRescheduleStep({
       </div>
     ),
     body: (
-      <div className="flex flex-col gap-5">
+      <div ref={bodyScope} className="flex flex-col gap-5">
         <dl className="grid gap-2 text-body-md">
           {appointment.office.name ? (
             <div>

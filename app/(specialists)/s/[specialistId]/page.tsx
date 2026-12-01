@@ -21,7 +21,6 @@ import { absoluteUrl } from '@/app/lib/site';
 import { LinkOriginTracker } from '@/app/ui/analytics/link-origin-tracker';
 import { OpenInAppButton } from '@/app/ui/app-bridge/open-in-app-button';
 import { Swirl } from '@/app/ui/decor';
-import { BottomActions } from '@/app/ui/layout/bottom-actions';
 import { SiteBar } from '@/app/ui/layout/site-bar';
 import { MessagesScope } from '@/app/ui/messages-scope';
 import { PageTransition } from '@/app/ui/motion/view-transitions';
@@ -29,7 +28,7 @@ import { SearchBar } from '@/app/ui/search/search-bar';
 import { searchBarWords } from '@/app/ui/search/search-bar-words';
 import { JsonLd } from '@/app/ui/seo/json-ld';
 
-import { BookButton } from '../../_components/profile-booking/book-button';
+import { FloatingBookBar } from '../../_components/profile-booking/book-button';
 import { BookingDialog } from '../../_components/profile-booking/booking-dialog';
 import { BookingPanel } from '../../_components/profile-booking/booking-panel';
 import { ProfileBookingProvider } from '../../_components/profile-booking/profile-booking';
@@ -203,25 +202,23 @@ export default async function SpecialistProfilePage({
                         ]}
                       />
                       <ProfileContent profile={profile} />
+                      <div className="mt-4 rounded-xl bg-pure-white p-4 shadow-sm lg:hidden">
+                        <OpenInAppButton
+                          path={routes.specialist(profile.id)}
+                          desktop="none"
+                          variant="white"
+                        />
+                      </div>
                     </div>
                     {/* Beside the profile while it scrolls; taller than the
-                      screen, it scrolls within. */}
-                    <aside className="hidden overscroll-contain lg:sticky lg:top-6 lg:block lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:rounded-xl">
+                      screen, its body scrolls inside its rounded card. */}
+                    <aside className="hidden lg:sticky lg:top-6 lg:block">
                       <BookingPanel titleId="booking-panel-title" />
                     </aside>
                   </div>
                 </div>
                 <BookingDialog />
-                <BottomActions className="lg:hidden">
-                  {/* Above the booking: on a computer it gives its place
-                      up, and «Agendar cita» stays where it is. */}
-                  <OpenInAppButton
-                    path={routes.specialist(profile.id)}
-                    desktop="none"
-                    variant="white"
-                  />
-                  <BookButton className="w-full" />
-                </BottomActions>
+                <FloatingBookBar className="lg:hidden" />
               </ProfileBookingProvider>
             </MessagesScope>
           </main>

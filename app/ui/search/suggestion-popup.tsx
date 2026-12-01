@@ -46,9 +46,6 @@ export function SuggestionPopup({
       {open ? (
         <m.div
           key="popup"
-          id={id}
-          role="listbox"
-          aria-label={label}
           initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -6 }}
@@ -57,11 +54,18 @@ export function SuggestionPopup({
             event.preventDefault();
           }}
           className={cn(
-            'absolute inset-x-0 top-full z-30 mt-2 flex max-h-[min(60vh,28rem)] flex-col gap-2.5 overflow-y-auto overscroll-contain rounded-md bg-pure-white px-3 py-2.5 text-left shadow-sm',
+            'absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-lg bg-pure-white text-left shadow-md ring-1 ring-divider/60',
             className,
           )}
         >
-          {children}
+          <div
+            id={id}
+            role="listbox"
+            aria-label={label}
+            className="flex max-h-[min(60vh,28rem)] flex-col gap-2.5 overflow-y-auto overscroll-contain px-3 py-2.5"
+          >
+            {children}
+          </div>
         </m.div>
       ) : null}
     </AnimatePresence>

@@ -68,10 +68,12 @@ export function SlotPicker({
   useEffect(() => {
     if (day === null || !tapped.current) return;
     tapped.current = false;
-    hours.current?.scrollIntoView({
-      block: 'nearest',
-      behavior: reducedMotion ? 'auto' : 'smooth',
-    });
+    if (hours.current && typeof hours.current.scrollIntoView === 'function') {
+      hours.current.scrollIntoView({
+        block: 'nearest',
+        behavior: reducedMotion ? 'auto' : 'smooth',
+      });
+    }
   }, [day, reducedMotion]);
 
   const days = useQuery({
@@ -96,7 +98,7 @@ export function SlotPicker({
 
   return (
     <>
-      <section className="flex flex-col gap-2">
+      <section data-booking-section="date" className="flex flex-col gap-2">
         <h3 className="text-title-sm text-text-primary">{t('pickADate')}</h3>
         <MonthCalendar
           month={month}
@@ -123,7 +125,11 @@ export function SlotPicker({
       </section>
 
       {day !== null ? (
-        <section ref={hours} className="flex animate-fade-up flex-col gap-3">
+        <section
+          ref={hours}
+          data-booking-section="slot"
+          className="flex animate-fade-up flex-col gap-3"
+        >
           <h3 className="text-title-sm text-text-primary">
             {t('appointments.detail.selectASlot')}
           </h3>

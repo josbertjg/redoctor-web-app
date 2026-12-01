@@ -93,7 +93,7 @@ function StepFooter({
 }) {
   const tRoot = useTranslations();
   return (
-    <div className="flex items-center justify-between gap-3 pt-2">
+    <div className="flex items-center justify-between gap-3 pt-2 max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-5 max-sm:border-t max-sm:border-divider max-sm:bg-pure-white/95 max-sm:px-5 max-sm:pt-3 max-sm:pb-[max(env(safe-area-inset-bottom),--spacing(3))] max-sm:backdrop-blur-xs">
       <Button type="button" variant="white" shape="soft" onClick={onBack}>
         {tRoot('back')}
       </Button>
@@ -465,49 +465,56 @@ export function BankSubStep({
           className="py-4"
         />
       ) : (
-        <ul
-          aria-describedby={error ? errorId : undefined}
-          className="max-h-64 divide-y divide-white-500 overflow-y-auto pr-1"
+        <div
+          data-pay-bank-list=""
+          className="overflow-hidden rounded-xl border border-white-500"
         >
-          {results.map((bank) => {
-            const selected = bank.code === selectedCode;
-            return (
-              <li key={bank.code}>
-                <button
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => {
-                    onPick(bank);
-                  }}
-                  className={cn(
-                    'flex min-h-touch w-full items-center gap-3 rounded-md px-2.5 py-2.5 text-left transition-colors duration-fast ease-house outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-                    selected
-                      ? 'bg-blue-50 font-semibold text-primary'
-                      : 'text-text-primary hover:bg-surface-variant',
-                  )}
-                >
-                  <Icon
-                    icon={AccountBalance}
-                    size={20}
+          <ul
+            aria-describedby={error ? errorId : undefined}
+            className="max-h-64 divide-y divide-white-500 overflow-y-auto p-1.5"
+          >
+            {results.map((bank) => {
+              const selected = bank.code === selectedCode;
+              return (
+                <li key={bank.code}>
+                  <button
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      onPick(bank);
+                    }}
                     className={cn(
-                      'shrink-0',
-                      selected ? 'text-primary' : 'text-grey-500',
+                      'flex min-h-touch w-full items-center gap-3 rounded-md px-2.5 py-2.5 text-left transition-colors duration-fast ease-house outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                      selected
+                        ? 'bg-blue-50 font-semibold text-primary'
+                        : 'text-text-primary hover:bg-surface-variant',
                     )}
-                  />
-                  <span className="flex-1 text-body-md">{bankLabel(bank)}</span>
-                  <Icon
-                    icon={selected ? CheckCircleFill : ChevronRight}
-                    size={20}
-                    className={cn(
-                      'shrink-0',
-                      selected ? 'text-primary' : 'text-grey-400',
-                    )}
-                  />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+                  >
+                    <Icon
+                      icon={AccountBalance}
+                      size={20}
+                      className={cn(
+                        'shrink-0',
+                        selected ? 'text-primary' : 'text-grey-500',
+                      )}
+                    />
+                    <span className="flex-1 text-body-md">
+                      {bankLabel(bank)}
+                    </span>
+                    <Icon
+                      icon={selected ? CheckCircleFill : ChevronRight}
+                      size={20}
+                      className={cn(
+                        'shrink-0',
+                        selected ? 'text-primary' : 'text-grey-400',
+                      )}
+                    />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
 
       <FieldError id={errorId} message={error} />

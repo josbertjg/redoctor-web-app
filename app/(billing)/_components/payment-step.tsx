@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
@@ -23,8 +23,10 @@ import {
   type PaymentReportBody,
 } from '@/app/lib/schemas/billing';
 
+import { useReducedMotion } from '@/app/ui/motion';
 import { moveStep } from '@/app/ui/motion/directions';
 import { StepTransition } from '@/app/ui/motion/view-transitions';
+import { warnMissing } from '@/app/ui/scroll-to-missing';
 
 import { useFocusHeading } from '@/app/hooks/use-focus-heading';
 
@@ -127,6 +129,8 @@ export function PaymentStep({
 }: PaymentStepProps) {
   const t = useTranslations('billing');
   const tRoot = useTranslations();
+  const reducedMotion = useReducedMotion();
+  const stepScope = useRef<HTMLDivElement>(null);
   const [subStep, setSubStep] = useState<ReportSubStep>(() =>
     initialSubStep(initial),
   );
@@ -200,6 +204,7 @@ export function PaymentStep({
     handleSubmit,
     setValue,
     trigger,
+    getFieldState,
     control,
     formState: { errors, dirtyFields },
   } = useForm<ReportValues>({
@@ -259,7 +264,19 @@ export function PaymentStep({
     field: keyof ReportValues,
     next: ReportSubStep,
   ) => {
-    if (await trigger(field)) goForward(next);
+    if (await trigger(field)) {
+      goForward(next);
+      return;
+    }
+    const message =
+      getFieldState(field).error?.message ?? t('acquire.missingField');
+    requestAnimationFrame(() => {
+      const target =
+        stepScope.current?.querySelector<HTMLElement>(
+          '[aria-invalid="true"], [data-pay-bank-list]',
+        ) ?? null;
+      warnMissing(message, target, reducedMotion);
+    });
   };
 
   const toBody = (form: ReportValues): PaymentReportBody =>
@@ -281,7 +298,9 @@ export function PaymentStep({
 
   return (
     <div ref={headingFocus} className="contents">
-      <StepTransition step={subStep}>{renderSubStep()}</StepTransition>
+      <div ref={stepScope} className="contents">
+        <StepTransition step={subStep}>{renderSubStep()}</StepTransition>
+      </div>
 
       <DifferentAmountSheet
         open={pendingBody !== null}
@@ -405,14 +424,27 @@ export function PaymentStep({
             }}
             onSubmit={(event) => {
               event.preventDefault();
-              void handleSubmit((form) => {
-                const body = toBody(form);
-                if (!expectedAmounts.includes(body.amountVes)) {
-                  setPendingBody(body);
-                  return;
-                }
-                send(body);
-              })(event);
+              void handleSubmit(
+                (form) => {
+                  const body = toBody(form);
+                  if (!expectedAmounts.includes(body.amountVes)) {
+                    setPendingBody(body);
+                    return;
+                  }
+                  send(body);
+                },
+                (fieldErrors) => {
+                  const message =
+                    fieldErrors.amount?.message ?? t('acquire.missingField');
+                  requestAnimationFrame(() => {
+                    const target =
+                      stepScope.current?.querySelector<HTMLElement>(
+                        '[aria-invalid="true"]',
+                      ) ?? null;
+                    warnMissing(message, target, reducedMotion);
+                  });
+                },
+              )(event);
             }}
           />
         );

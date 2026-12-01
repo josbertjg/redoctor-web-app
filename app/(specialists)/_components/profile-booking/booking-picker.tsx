@@ -1,6 +1,13 @@
 'use client';
 
-import { useId, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from 'react';
 
 import Bedtime from '@material-symbols/svg-400/rounded/bedtime.svg?svgr';
 import CalendarToday from '@material-symbols/svg-400/rounded/calendar_today.svg?svgr';
@@ -27,6 +34,11 @@ import { LoadFailure } from '@/app/ui/appointments/load-failure';
 import { MonthCalendar } from '@/app/ui/appointments/month-calendar';
 import { FadingRow } from '@/app/ui/fading-row';
 import { Icon, type IconComponent } from '@/app/ui/icons';
+import { useReducedMotion } from '@/app/ui/motion';
+import {
+  scrollToMissing,
+  type BookingSectionKind,
+} from '@/app/ui/scroll-to-missing';
 import { Skeleton } from '@/app/ui/skeleton';
 
 import { useProfileBooking } from './profile-booking';
@@ -46,6 +58,9 @@ const dayParts: readonly { part: DayPart; icon: IconComponent }[] = [
 export function BookingPicker() {
   const t = useTranslations();
   const booking = useProfileBooking();
+  const reducedMotion = useReducedMotion();
+  const slotSection = useRef<HTMLElement>(null);
+  const tappedDay = useRef(false);
   const {
     specialist,
     today,
@@ -56,6 +71,20 @@ export function BookingPicker() {
     time,
     agendaShown,
   } = booking;
+
+  useEffect(() => {
+    if (day === null || !tappedDay.current) return;
+    tappedDay.current = false;
+    if (
+      slotSection.current &&
+      typeof slotSection.current.scrollIntoView === 'function'
+    ) {
+      slotSection.current.scrollIntoView({
+        block: 'nearest',
+        behavior: reducedMotion ? 'auto' : 'smooth',
+      });
+    }
+  }, [day, reducedMotion]);
 
   const monthDays = useQuery({
     ...specialistMonthQueryOptions(specialist.id, month, today),
@@ -70,11 +99,19 @@ export function BookingPicker() {
     <div className="flex flex-col gap-9">
       <div className="flex flex-col gap-5">
         {specialist.offices.length > 0 ? (
-          <PickerSection icon={LocationOn} title={t('search.selectOffice')}>
+          <PickerSection
+            section="office"
+            icon={LocationOn}
+            title={t('search.selectOffice')}
+          >
             <OfficeChoices />
           </PickerSection>
         ) : null}
-        <PickerSection icon={CalendarToday} title={t('pickADate')}>
+        <PickerSection
+          section="date"
+          icon={CalendarToday}
+          title={t('pickADate')}
+        >
           <MonthCalendar
             variant="booking"
             month={month}
@@ -84,7 +121,12 @@ export function BookingPicker() {
             selected={day}
             onMonthChange={booking.showMonth}
             onSelect={(date) => {
-              if (date !== day) booking.chooseDay(date);
+              if (date !== day) {
+                tappedDay.current = true;
+                booking.chooseDay(date);
+              } else {
+                scrollToMissing(slotSection.current, reducedMotion);
+              }
             }}
           />
           {monthDays.isError ? (
@@ -99,7 +141,12 @@ export function BookingPicker() {
         </PickerSection>
       </div>
       <hr className="border-white-500" />
-      <PickerSection icon={Schedule} title={t('search.selectASlot')}>
+      <PickerSection
+        section="slot"
+        sectionRef={slotSection}
+        icon={Schedule}
+        title={t('search.selectASlot')}
+      >
         {day === null ? (
           <p className="text-body-xxs text-text-secondary">
             {t('specialists.booking.pickADay')}
@@ -114,16 +161,24 @@ export function BookingPicker() {
 }
 
 function PickerSection({
+  section,
+  sectionRef,
   icon,
   title,
   children,
 }: {
+  section: BookingSectionKind;
+  sectionRef?: Ref<HTMLElement> | undefined;
   icon: IconComponent;
   title: string;
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-2.5">
+    <section
+      ref={sectionRef}
+      data-booking-section={section}
+      className="flex flex-col gap-2.5"
+    >
       <h3 className="flex items-center gap-2.5 text-body-xs font-semibold text-pure-black">
         <Icon icon={icon} size={16} className="text-primary" />
         {title}

@@ -31,6 +31,8 @@ import { ChoiceCards } from '@/app/ui/choice-cards';
 import { FieldError } from '@/app/ui/field-error';
 import { Icon } from '@/app/ui/icons';
 import { IdentityDocumentField } from '@/app/ui/identity-document-field';
+import { useReducedMotion } from '@/app/ui/motion';
+import { warnMissing } from '@/app/ui/scroll-to-missing';
 import { SelectField } from '@/app/ui/select-field';
 import type { SheetStep } from '@/app/ui/sheet';
 import { StateChip } from '@/app/ui/state-chip';
@@ -110,6 +112,7 @@ export function useWhoStep({
 }: WhoStepOptions): SheetStep {
   const t = useTranslations();
   const words = usePriceWords();
+  const reducedMotion = useReducedMotion();
   const problemId = useId();
   const [chosen, setChosen] = useState<SpecialistPatient | null>(null);
   const [origin, setOrigin] = useState<PatientSearchOrigin>('document');
@@ -137,29 +140,6 @@ export function useWhoStep({
     enabled: enabled && officeId !== '',
   });
   const reasons = services.data ?? [];
-
-  const submit = handleSubmit((values) => {
-    if (booking) return;
-    const reasonId = values.reasonId === '' ? null : values.reasonId;
-    if (chosen) {
-      onBook({ kind: 'registered', userId: chosen.userId }, reasonId);
-      return;
-    }
-    const digits = values.documentNumber.replace(/\D/g, '');
-    onBook(
-      {
-        kind: 'new',
-        firstName: values.firstName.trim(),
-        lastName: values.lastName.trim(),
-        dateOfBirth: values.dateOfBirth,
-        document:
-          digits === '' ? null : { type: values.documentType, number: digits },
-        sex: values.sex === '' ? null : values.sex,
-        phone: toInternationalPhone(values.phone),
-      },
-      reasonId,
-    );
-  });
 
   const results = (field: PatientSearchOrigin) =>
     origin === field && !chosen ? (
@@ -201,7 +181,46 @@ export function useWhoStep({
         id={whoFormId}
         noValidate
         onSubmit={(event) => {
-          void submit(event);
+          const formElement = event.currentTarget;
+          void handleSubmit(
+            (values) => {
+              if (booking) return;
+              const reasonId = values.reasonId === '' ? null : values.reasonId;
+              if (chosen) {
+                onBook({ kind: 'registered', userId: chosen.userId }, reasonId);
+                return;
+              }
+              const digits = values.documentNumber.replace(/\D/g, '');
+              onBook(
+                {
+                  kind: 'new',
+                  firstName: values.firstName.trim(),
+                  lastName: values.lastName.trim(),
+                  dateOfBirth: values.dateOfBirth,
+                  document:
+                    digits === ''
+                      ? null
+                      : { type: values.documentType, number: digits },
+                  sex: values.sex === '' ? null : values.sex,
+                  phone: toInternationalPhone(values.phone),
+                },
+                reasonId,
+              );
+            },
+            () => {
+              requestAnimationFrame(() => {
+                const invalid = formElement.querySelector<HTMLElement>(
+                  '[aria-invalid="true"]',
+                );
+                const block = invalid?.closest('div, fieldset') ?? invalid;
+                warnMissing(
+                  t('appointments.missing.patientData'),
+                  block,
+                  reducedMotion,
+                );
+              });
+            },
+          )(event);
         }}
         className="flex flex-col gap-5 rounded-2xl bg-pure-white p-4 shadow-md sm:p-6"
       >

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 
 import type { Route } from 'next';
 
@@ -39,6 +39,8 @@ import { SummaryStep } from '@/app/ui/booking/summary-step';
 import { useBookAppointment } from '@/app/ui/booking/use-book-appointment';
 import { Button } from '@/app/ui/button';
 import { FieldError } from '@/app/ui/field-error';
+import { useReducedMotion } from '@/app/ui/motion';
+import { missingBookingSection, warnMissing } from '@/app/ui/scroll-to-missing';
 import { Sheet } from '@/app/ui/sheet';
 import { Skeleton } from '@/app/ui/skeleton';
 import { StatusCard } from '@/app/ui/status-card';
@@ -81,6 +83,8 @@ export function BookingDialog() {
     specialist.offices[0];
   const { session, onSignedIn } = useSignInArrival();
   const { account, user } = session;
+  const reducedMotion = useReducedMotion();
+  const sheetBody = useRef<HTMLDivElement>(null);
   const problemId = useId();
   const [problem, setProblem] = useState<string | null>(null);
   const [slotTaken, setSlotTaken] = useState(false);
@@ -192,8 +196,31 @@ export function BookingDialog() {
             shape="soft"
             aria-describedby={problem === null ? undefined : problemId}
             onClick={() => {
-              if (day === null || time === null) {
+              if (officeId === '') {
+                setProblem(t('search.selectOffice'));
+                warnMissing(
+                  t('appointments.missing.office'),
+                  missingBookingSection(sheetBody.current, 'office'),
+                  reducedMotion,
+                );
+                return;
+              }
+              if (day === null) {
+                setProblem(t('pickADate'));
+                warnMissing(
+                  t('appointments.missing.date'),
+                  missingBookingSection(sheetBody.current, 'date'),
+                  reducedMotion,
+                );
+                return;
+              }
+              if (time === null) {
                 setProblem(t('search.selectASlot'));
+                warnMissing(
+                  t('appointments.missing.slot'),
+                  missingBookingSection(sheetBody.current, 'slot'),
+                  reducedMotion,
+                );
                 return;
               }
               setSlotTaken(false);
@@ -396,7 +423,9 @@ export function BookingDialog() {
           </div>
         ) : undefined
       }
-      className="sm:max-w-lg"
+      mobileMode="lg"
+      bodyRef={sheetBody}
+      className="lg:max-w-lg"
     >
       {view.body}
     </Sheet>

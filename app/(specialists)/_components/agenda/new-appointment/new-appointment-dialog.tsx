@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import Link from 'next/link';
 
@@ -40,6 +40,8 @@ import { useShareInvitationStep } from '@/app/ui/appointments/specialist-actions
 import { Button } from '@/app/ui/button';
 import { EmptyState } from '@/app/ui/empty-state';
 import { Icon } from '@/app/ui/icons';
+import { useReducedMotion } from '@/app/ui/motion';
+import { missingBookingSection, warnMissing } from '@/app/ui/scroll-to-missing';
 import { SelectField } from '@/app/ui/select-field';
 import { Sheet, type SheetStep } from '@/app/ui/sheet';
 import { Skeleton } from '@/app/ui/skeleton';
@@ -95,6 +97,8 @@ function NewAppointment({
 }: NewAppointmentDialogProps) {
   const t = useTranslations();
   const queryClient = useQueryClient();
+  const reducedMotion = useReducedMotion();
+  const whenScope = useRef<HTMLDivElement>(null);
   const current = useQuery({
     ...subscriptionQueryOptions(user),
     enabled: open,
@@ -208,7 +212,10 @@ function NewAppointment({
   const when: SheetStep = {
     title,
     body: (
-      <div className="flex flex-col gap-5 rounded-2xl bg-pure-white p-4 shadow-md sm:p-6">
+      <div
+        ref={whenScope}
+        className="flex flex-col gap-5 rounded-2xl bg-pure-white p-4 shadow-md sm:p-6"
+      >
         {slotTaken ? (
           <div
             role="alert"
@@ -287,6 +294,16 @@ function NewAppointment({
             onClick={() => {
               if (day === null || time === null) {
                 setHint(true);
+                warnMissing(
+                  day === null
+                    ? t('appointments.missing.date')
+                    : t('appointments.missing.slot'),
+                  missingBookingSection(
+                    whenScope.current,
+                    day === null ? 'date' : 'slot',
+                  ),
+                  reducedMotion,
+                );
                 return;
               }
               setStep('who');

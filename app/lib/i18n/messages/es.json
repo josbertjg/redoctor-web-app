@@ -987,6 +987,7 @@
       "title": "Pagar",
       "planBadge": "Plan {plan}",
       "step": "Paso {current} de {total}",
+      "missingField": "Completa el dato solicitado para continuar.",
       "alreadySubscribed": "Ya tienes un plan contratado",
       "methods": {
         "mobile": "Pago móvil",
@@ -1533,6 +1534,14 @@
       "tercerosLoadError": "No pudimos cargar a las personas a tu cargo. Puedes escribir sus datos.",
       "noDocumentNeeded": "Aún no tiene 9 años y un mes: no hace falta su cédula.",
       "failed": "No pudimos agendar tu cita. Inténtalo de nuevo en un momento."
+    },
+    "missing": {
+      "office": "Te falta seleccionar un consultorio.",
+      "date": "Te falta seleccionar una fecha disponible.",
+      "slot": "Te falta seleccionar la hora de tu cita.",
+      "reason": "Te falta seleccionar el motivo de consulta.",
+      "who": "Te falta indicar para quién es la cita.",
+      "patientData": "Completa los datos pendientes del paciente para continuar."
     },
     "messages": {
       "greetingNoName": "¡Hola! 😊",

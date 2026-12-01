@@ -34,8 +34,10 @@ import { useBookAppointment } from '@/app/ui/booking/use-book-appointment';
 import { Button } from '@/app/ui/button';
 import { FieldError } from '@/app/ui/field-error';
 import { BottomActions } from '@/app/ui/layout/bottom-actions';
+import { useReducedMotion } from '@/app/ui/motion';
 import { moveStep } from '@/app/ui/motion/directions';
 import { StepTransition } from '@/app/ui/motion/view-transitions';
+import { missingBookingSection, warnMissing } from '@/app/ui/scroll-to-missing';
 
 import { useFocusHeading } from '@/app/hooks/use-focus-heading';
 
@@ -83,6 +85,7 @@ export function BookingSteps({
   const t = useTranslations();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const reducedMotion = useReducedMotion();
   const problemId = useId();
   const [today] = useState(() => todayInCaracas());
 
@@ -211,8 +214,22 @@ export function BookingSteps({
   };
 
   const advance = () => {
-    if (step === 'slot' && (day === null || time === null)) {
+    if (step === 'slot' && day === null) {
+      setProblem(t('pickADate'));
+      warnMissing(
+        t('appointments.missing.date'),
+        missingBookingSection(container.current, 'date'),
+        reducedMotion,
+      );
+      return;
+    }
+    if (step === 'slot' && time === null) {
       setProblem(t('search.selectASlot'));
+      warnMissing(
+        t('appointments.missing.slot'),
+        missingBookingSection(container.current, 'slot'),
+        reducedMotion,
+      );
       return;
     }
     if (step === 'slot') setChosenDay(day);

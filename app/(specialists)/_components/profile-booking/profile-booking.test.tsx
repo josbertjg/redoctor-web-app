@@ -10,6 +10,7 @@ import { pageNamespaces } from '@/app/lib/i18n/client-messages';
 import { meResponseSchema, toAccount } from '@/app/lib/schemas/identity';
 
 import type { BookingSpecialist } from '@/app/ui/booking/booking-types';
+import { toast } from '@/app/ui/toast';
 import { buildAppointment } from '@/tests/factories/appointments';
 import { bookingIds } from '@/tests/factories/booking';
 import {
@@ -33,7 +34,7 @@ import {
   type Session,
 } from '@/app/hooks/use-session';
 
-import { BookButton } from './book-button';
+import { BookButton, FloatingBookBar } from './book-button';
 import { BookingDialog } from './booking-dialog';
 import { BookingPanel } from './booking-panel';
 import { ProfileBookingProvider } from './profile-booking';
@@ -487,5 +488,89 @@ describe('the profile’s booking', () => {
     expect(
       within(dialog).getAllByText('Este campo es requerido.'),
     ).toHaveLength(5);
+  });
+
+  it('keeps the panel corners round with an inner scrollbar and sticky footer, and auto-scrolls with a toast when a slot is missing', async () => {
+    const warnSpy = vi.spyOn(toast, 'warning');
+    const scrollSpy = vi.fn();
+    Element.prototype.scrollIntoView = scrollSpy;
+
+    renderProfileBooking();
+    await freeHour(/^8:30/);
+
+    const bookingPanel = panel();
+    expect(bookingPanel).toHaveClass('overflow-hidden', 'rounded-xl');
+    const bookButton = within(bookingPanel).getByRole('button', {
+      name: 'Agendar',
+    });
+    expect(bookButton.closest('footer')).not.toBeNull();
+
+    await userEvent.click(bookButton);
+    expect(warnSpy).toHaveBeenCalledWith(
+      'Te falta seleccionar la hora de tu cita.',
+      expect.objectContaining({ id: 'missing-field-notice' }),
+    );
+    expect(scrollSpy).toHaveBeenCalled();
+
+    warnSpy.mockRestore();
+  });
+
+  it('shows a floating mobile booking bar for patients and hides it completely for other specialists', async () => {
+    screenIs(false);
+    const { unmount } = renderWithPageMessages(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <SessionContext.Provider value={signedIn()}>
+          <ProfileBookingProvider
+            specialist={specialist}
+            specialtyId={bookingIds.internalMedicine}
+            ownerNotice={{
+              title: 'Es una vista previa',
+              description: 'Aquí tus pacientes agendan su cita contigo.',
+            }}
+            expectSpecialist={false}
+          >
+            <FloatingBookBar />
+            <BookingDialog />
+          </ProfileBookingProvider>
+        </SessionContext.Provider>
+      </QueryClientProvider>,
+      pageNamespaces.specialistProfile,
+    );
+
+    const floatingButton = screen.getByRole('button', { name: 'Agendar cita' });
+    expect(floatingButton.closest('.fixed.bottom-0')).not.toBeNull();
+    await userEvent.click(floatingButton);
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveClass('overflow-hidden', 'rounded-t-2xl');
+    unmount();
+
+    // Another specialist viewing this profile gets no empty floating bar.
+    const { container } = renderWithPageMessages(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <SessionContext.Provider value={signedIn(buildSpecialistMeResponse())}>
+          <ProfileBookingProvider
+            specialist={specialist}
+            specialtyId={bookingIds.internalMedicine}
+            ownerNotice={{
+              title: 'Es una vista previa',
+              description: 'Aquí tus pacientes agendan su cita contigo.',
+            }}
+            expectSpecialist={true}
+          >
+            <FloatingBookBar />
+          </ProfileBookingProvider>
+        </SessionContext.Provider>
+      </QueryClientProvider>,
+      pageNamespaces.specialistProfile,
+    );
+    expect(container).toBeEmptyDOMElement();
   });
 });
