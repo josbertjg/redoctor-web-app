@@ -13,7 +13,12 @@ import type { Coordinates } from '@/app/lib/search/location';
 type MarkerLibrary = google.maps.MarkerLibrary;
 type Marker = google.maps.marker.AdvancedMarkerElement;
 
-type Pin = { marker: Marker; element: HTMLElement };
+type Pin = {
+  marker: Marker;
+  element: HTMLElement;
+  coordinates: Coordinates;
+  active: boolean;
+};
 
 export type MarkerHandlers = {
   onHover: (id: string | null) => void;
@@ -30,6 +35,13 @@ const photoPixels = 132;
 function createPin(result: SearchResult): HTMLElement {
   const pin = document.createElement('div');
   pin.className = pinClass;
+  pin.addEventListener(
+    'animationend',
+    () => {
+      pin.classList.remove('animate-scale-in');
+    },
+    { once: true },
+  );
 
   const initials = document.createElement('span');
   initials.setAttribute('aria-hidden', 'true');
@@ -67,6 +79,13 @@ function createDot(): HTMLElement {
   const dot = document.createElement('div');
   dot.className =
     'size-4 translate-y-1/2 animate-scale-in rounded-full bg-verified ring-4 ring-verified/30';
+  dot.addEventListener(
+    'animationend',
+    () => {
+      dot.classList.remove('animate-scale-in');
+    },
+    { once: true },
+  );
   return dot;
 }
 
@@ -87,7 +106,7 @@ export function createMarkerStore(
   handlers: () => MarkerHandlers,
 ) {
   const pins = new Map<string, Pin>();
-  let dot: Marker | null = null;
+  let dot: { marker: Marker; point: Coordinates; title: string } | null = null;
 
   return {
     /** One pin per result, kept while the result stays; the rest go. */
@@ -100,13 +119,25 @@ export function createMarkerStore(
         }
       }
       for (const result of results) {
-        if (pins.has(result.id)) continue;
+        const nextCoordinates = result.office.coordinates;
+        const existing = pins.get(result.id);
+        if (existing) {
+          if (
+            existing.coordinates.lat !== nextCoordinates.lat ||
+            existing.coordinates.lng !== nextCoordinates.lng
+          ) {
+            existing.marker.position = nextCoordinates;
+            existing.coordinates = nextCoordinates;
+          }
+          continue;
+        }
         const element = createPin(result);
         const marker = new library.AdvancedMarkerElement({
           map,
-          position: result.office.coordinates,
+          position: nextCoordinates,
           content: element,
           title: title(result.name),
+          zIndex: 1,
           gmpClickable: true,
         });
         marker.addEventListener('gmp-click', () => {
@@ -118,36 +149,69 @@ export function createMarkerStore(
         element.addEventListener('mouseleave', () => {
           handlers().onHover(null);
         });
-        pins.set(result.id, { marker, element });
+        pins.set(result.id, {
+          marker,
+          element,
+          coordinates: nextCoordinates,
+          active: false,
+        });
       }
     },
 
-    /** The point searched from, or none. */
+    /** The point searched from, kept steady when unchanged, or none. */
     place(point: Coordinates | null, title: string) {
+      if (
+        point &&
+        dot?.point.lat === point.lat &&
+        dot.point.lng === point.lng &&
+        dot.title === title
+      ) {
+        return;
+      }
       if (dot) {
-        detachMarker(dot);
+        detachMarker(dot.marker);
         dot = null;
       }
       if (point) {
-        dot = new library.AdvancedMarkerElement({
+        const marker = new library.AdvancedMarkerElement({
           map,
           position: point,
           content: createDot(),
           title,
           zIndex: -1,
         });
+        dot = { marker, point, title };
       }
     },
 
-    /** The pins of the cards in hand stand out over the rest. */
+    /** Only the pins whose active state changed are touched in the DOM. */
     highlight(ids: readonly (string | null)[]) {
       const active = new Set(ids);
       for (const [id, pin] of pins) {
         const standsOut = active.has(id);
+        if (pin.active === standsOut) continue;
+        pin.active = standsOut;
         if (standsOut) pin.element.setAttribute('data-active', '');
         else pin.element.removeAttribute('data-active');
         pin.marker.zIndex = standsOut ? 2 : 1;
       }
+    },
+
+    /** When every marker shares one coordinate, returns it so zoom never bounces. */
+    singlePoint(): Coordinates | null {
+      let only: Coordinates | null = null;
+      const visit = (point: Coordinates) => {
+        if (only === null) {
+          only = point;
+          return true;
+        }
+        return only.lat === point.lat && only.lng === point.lng;
+      };
+      for (const pin of pins.values()) {
+        if (!visit(pin.coordinates)) return null;
+      }
+      if (dot && !visit(dot.point)) return null;
+      return only;
     },
 
     /** Every pin and the point, as a box to fit the map to. */
@@ -161,8 +225,8 @@ export function createMarkerStore(
           any = true;
         }
       }
-      if (dot?.position) {
-        bounds.extend(dot.position);
+      if (dot?.marker.position) {
+        bounds.extend(dot.marker.position);
         any = true;
       }
       return any ? bounds : null;
@@ -171,7 +235,7 @@ export function createMarkerStore(
     clear() {
       for (const pin of pins.values()) detachMarker(pin.marker);
       pins.clear();
-      if (dot) detachMarker(dot);
+      if (dot) detachMarker(dot.marker);
       dot = null;
     },
   };

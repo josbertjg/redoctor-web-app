@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -28,7 +28,7 @@ import {
 
 import { useInfiniteScroll } from '@/app/hooks/use-infinite-scroll';
 
-import { HoverSyncItem } from './hover-sync-item';
+import { HoverSyncItem, useHoverSync } from './hover-sync-item';
 import { MapPanel } from './map-panel';
 import {
   ResultCardSkeleton,
@@ -70,16 +70,19 @@ export function SearchResults({
   const { navigate, pending } = useSearchNavigation();
   const key = searchQueryKey(query);
   const asked = hasCriteria(query);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const hover = useHoverSync();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const reducedMotion = useReducedMotion();
   // Another search: nothing is in hand any more.
   const [keyInHand, setKeyInHand] = useState(key);
   if (keyInHand !== key) {
     setKeyInHand(key);
-    setActiveId(null);
     setSelectedId(null);
   }
+
+  useEffect(() => {
+    hover.set(null);
+  }, [key, hover]);
 
   const results = useInfiniteQuery({
     ...searchResultsQueryOptions(query),
@@ -87,9 +90,19 @@ export function SearchResults({
       ? { initialData: { pages: [initialPage], pageParams: [1] } }
       : {}),
   });
-  const pages = results.data?.pages ?? [];
-  const items = pages.flatMap((page) => page.results);
-  const total = pages[0]?.total ?? 0;
+  const pages = results.data?.pages;
+  const items = useMemo(
+    () => (pages ?? []).flatMap((page) => page.results),
+    [pages],
+  );
+  const point = useMemo(
+    () =>
+      query.location.kind === 'country'
+        ? null
+        : locationCoordinates(query.location),
+    [query.location],
+  );
+  const total = pages?.[0]?.total ?? 0;
   const loaded = items.length;
   // A first page still on its way, none at all, or a next page that failed
   // (the ones read stay on screen with the way to try again).
@@ -140,10 +153,6 @@ export function SearchResults({
     );
   }
 
-  const point =
-    query.location.kind === 'country'
-      ? null
-      : locationCoordinates(query.location);
   const criterion = specialtyName ?? query.text ?? '';
   const where =
     query.location.kind === 'place'
@@ -220,15 +229,10 @@ export function SearchResults({
               </header>
               <ol className="mt-4 flex flex-col gap-4">
                 {items.map((result) => (
-                  <HoverSyncItem
-                    key={result.id}
-                    id={result.id}
-                    onHover={setActiveId}
-                  >
+                  <HoverSyncItem key={result.id} id={result.id} hover={hover}>
                     <SpecialistCard
                       specialist={result}
                       showDistance={point !== null}
-                      active={activeId === result.id}
                       selected={selectedId === result.id}
                     />
                   </HoverSyncItem>
@@ -268,9 +272,9 @@ export function SearchResults({
         <MapPanel
           results={items}
           point={point}
-          activeId={activeId}
+          searchKey={key}
+          hover={hover}
           selectedId={selectedId}
-          onHover={setActiveId}
           onSelect={setSelectedId}
           onSearchArea={(center, radius) => {
             navigate(

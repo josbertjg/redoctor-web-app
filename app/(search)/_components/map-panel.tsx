@@ -21,12 +21,14 @@ import { Sheet } from '@/app/ui/sheet';
 
 import { ResultsMap } from './results-map';
 
+import type { HoverSync } from './hover-sync-item';
+
 type MapPanelProps = {
   results: readonly SearchResult[];
   point: Coordinates | null;
-  activeId: string | null;
+  searchKey: string;
+  hover: HoverSync;
   selectedId: string | null;
-  onHover: (id: string | null) => void;
   onSelect: (id: string | null) => void;
   onSearchArea: (center: Coordinates, radius: SearchRadius) => void;
 };
@@ -41,9 +43,9 @@ type MapPanelProps = {
 export function MapPanel({
   results,
   point,
-  activeId,
+  searchKey,
+  hover,
   selectedId,
-  onHover,
   onSelect,
   onSearchArea,
 }: MapPanelProps) {
@@ -57,9 +59,9 @@ export function MapPanel({
       <ResultsMap
         results={results}
         point={point}
-        activeId={activeId}
+        searchKey={searchKey}
+        hover={hover}
         selectedId={selectedId}
-        onHover={onHover}
         onSelect={onSelect}
         onSearchArea={onSearchArea}
         className="size-full"

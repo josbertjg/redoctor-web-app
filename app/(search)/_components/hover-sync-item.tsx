@@ -1,7 +1,42 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+
+export type HoverSync = {
+  get: () => string | null;
+  set: (id: string | null) => void;
+  subscribe: (listener: (id: string | null) => void) => () => void;
+};
+
+/**
+ * Lightweight pub-sub channel that links a specialist card in the list to its
+ * pin on the map directly in the DOM, without re-rendering React trees on
+ * every pointer movement.
+ */
+export function createHoverSync(): HoverSync {
+  let current: string | null = null;
+  const listeners = new Set<(id: string | null) => void>();
+  return {
+    get: () => current,
+    set: (next) => {
+      if (current === next) return;
+      current = next;
+      for (const listener of listeners) listener(current);
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
+
+export function useHoverSync(): HoverSync {
+  const [sync] = useState(createHoverSync);
+  return sync;
+}
 
 /**
  * A result's place in the list. The pointer on it, or the focus inside it,
@@ -10,37 +45,59 @@ import type { ReactNode } from 'react';
  */
 export function HoverSyncItem({
   id,
-  onHover,
+  hover,
   children,
 }: {
   id: string;
-  onHover: (id: string | null) => void;
+  hover: HoverSync;
   children: ReactNode;
 }) {
   const item = useRef<HTMLLIElement>(null);
-  const latest = useRef(onHover);
+
   useEffect(() => {
-    latest.current = onHover;
+    const node = item.current;
+    const card = node?.firstElementChild;
+    if (!(card instanceof HTMLElement)) return;
+    if (hover.get() === id) card.setAttribute('data-active', '');
   });
+
   useEffect(() => {
     const node = item.current;
     if (!node) return;
+    const syncCard = (activeId: string | null) => {
+      const card = node.firstElementChild;
+      if (!(card instanceof HTMLElement)) return;
+      if (activeId === id) card.setAttribute('data-active', '');
+      else card.removeAttribute('data-active');
+    };
+    syncCard(hover.get());
+    const unsubscribe = hover.subscribe(syncCard);
+
     const enter = () => {
-      latest.current(id);
+      hover.set(id);
     };
     const leave = () => {
-      latest.current(null);
+      if (hover.get() === id) hover.set(null);
     };
+    const focusOut = (event: FocusEvent) => {
+      const next = event.relatedTarget;
+      if (next instanceof Node && node.contains(next)) return;
+      if (hover.get() === id) hover.set(null);
+    };
+
     node.addEventListener('mouseenter', enter);
     node.addEventListener('mouseleave', leave);
     node.addEventListener('focusin', enter);
-    node.addEventListener('focusout', leave);
+    node.addEventListener('focusout', focusOut);
     return () => {
+      unsubscribe();
+      if (hover.get() === id) hover.set(null);
       node.removeEventListener('mouseenter', enter);
       node.removeEventListener('mouseleave', leave);
       node.removeEventListener('focusin', enter);
-      node.removeEventListener('focusout', leave);
+      node.removeEventListener('focusout', focusOut);
     };
-  }, [id]);
+  }, [id, hover]);
+
   return <li ref={item}>{children}</li>;
 }

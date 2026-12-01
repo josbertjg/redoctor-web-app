@@ -27,25 +27,31 @@ import { Skeleton } from '@/app/ui/skeleton';
 
 import { createMarkerStore, type MarkerStore } from './map-markers';
 
+import type { HoverSync } from './hover-sync-item';
+
 /*
  * The results on a Google map: a pin on each specialist's nearest office,
  * the point searched from, and — once the map has been moved — «Buscar en
  * esta zona», which searches from the map's middle as far as the map
- * shows. The pin of the card under the pointer stands out, and a pin
- * tapped tells the list which card to show. The API loads when the map
- * first mounts, never before, with the page's nonce (app/lib/maps).
+ * shows. The pin of the card under the pointer stands out without
+ * re-rendering the map, and a pin tapped tells the list which card to show.
+ * The API loads when the map first mounts, never before, with the page's
+ * nonce (app/lib/maps).
  */
 
 type ResultsMapProps = {
   results: readonly SearchResult[];
   /** Where the search looked from; null for the whole country. */
   point: Coordinates | null;
-  activeId: string | null;
+  /** Identifies the search in the address; the camera reframes only when it changes. */
+  searchKey?: string | undefined;
+  hover?: HoverSync | undefined;
+  activeId?: string | null | undefined;
   selectedId: string | null;
-  onHover: (id: string | null) => void;
+  onHover?: ((id: string | null) => void) | undefined;
   onSelect: (id: string | null) => void;
   onSearchArea: (center: Coordinates, radius: SearchRadius) => void;
-  className?: string;
+  className?: string | undefined;
 };
 
 /** One pin alone would zoom to the street: the neighbourhood is enough. */
@@ -54,6 +60,8 @@ const closestZoom = 15;
 export function ResultsMap({
   results,
   point,
+  searchKey,
+  hover,
   activeId,
   selectedId,
   onHover,
@@ -72,10 +80,39 @@ export function ResultsMap({
   );
   const [moved, setMoved] = useState(false);
   const fitting = useRef(false);
-  const handlers = useRef({ onHover, onSelect });
+  const framedKey = useRef<string | null>(null);
+  const handlers = useRef({ hover, onHover, onSelect });
+  const labels = useRef({
+    officePin: (name: string) => t('officePin', { name }),
+    yourLocation: t('yourLocation'),
+  });
+  const highlighted = useRef<{
+    activeId: string | null;
+    selectedId: string | null;
+  }>({
+    activeId: activeId ?? null,
+    selectedId,
+  });
+
+  const effectiveSearchKey =
+    searchKey ??
+    `${point ? `${String(point.lat)},${String(point.lng)}` : 'country'}|${results.map((r) => r.id).join(',')}`;
+  const [keyInHand, setKeyInHand] = useState(effectiveSearchKey);
+  if (keyInHand !== effectiveSearchKey) {
+    setKeyInHand(effectiveSearchKey);
+    setMoved(false);
+  }
 
   useEffect(() => {
-    handlers.current = { onHover, onSelect };
+    handlers.current = { hover, onHover, onSelect };
+    labels.current = {
+      officePin: (name: string) => t('officePin', { name }),
+      yourLocation: t('yourLocation'),
+    };
+    highlighted.current = {
+      activeId: hover ? hover.get() : (activeId ?? null),
+      selectedId,
+    };
   });
 
   // The map itself, once: the API arrives in its own time.
@@ -119,7 +156,15 @@ export function ResultsMap({
         map.addListener('zoom_changed', () => {
           if (!fitting.current) setMoved(true);
         });
-        markers = createMarkerStore(map, library, () => handlers.current);
+        markers = createMarkerStore(map, library, () => ({
+          onHover: (id) => {
+            handlers.current.hover?.set(id);
+            handlers.current.onHover?.(id);
+          },
+          onSelect: (id) => {
+            handlers.current.onSelect(id);
+          },
+        }));
         setScene({ map, markers });
         setStatus('ready');
       } catch {
@@ -129,6 +174,7 @@ export function ResultsMap({
     return () => {
       gone.abort();
       stopListening();
+      framedKey.current = null;
       markers?.clear();
       try {
         if (mapInstance) {
@@ -141,12 +187,39 @@ export function ResultsMap({
     };
   }, []);
 
-  // The pins and the point follow the results; then the map shows them all.
+  // Sync specialist pins and search point without moving the camera on appends or hovers.
   useEffect(() => {
     if (!scene) return;
     try {
-      scene.markers.sync(results, (name) => t('officePin', { name }));
-      scene.markers.place(point, t('yourLocation'));
+      scene.markers.sync(results, (name) => labels.current.officePin(name));
+      scene.markers.place(point, labels.current.yourLocation);
+      scene.markers.highlight([
+        highlighted.current.activeId,
+        highlighted.current.selectedId,
+      ]);
+    } catch {
+      scene.markers.clear();
+      queueMicrotask(markMapsAuthFailed);
+    }
+  }, [scene, results, point]);
+
+  const hasResults = results.length > 0;
+
+  // Reframe the camera only once per search query when markers are ready.
+  useEffect(() => {
+    if (!scene || !hasResults || framedKey.current === effectiveSearchKey) {
+      return;
+    }
+    framedKey.current = effectiveSearchKey;
+    try {
+      const single = scene.markers.singlePoint();
+      if (single && typeof scene.map.setCenter === 'function') {
+        fitting.current = true;
+        scene.map.setCenter(single);
+        scene.map.setZoom(closestZoom);
+        fitting.current = false;
+        return;
+      }
       const bounds = scene.markers.bounds();
       if (!bounds) return;
       fitting.current = true;
@@ -166,17 +239,36 @@ export function ResultsMap({
       queueMicrotask(markMapsAuthFailed);
       return;
     }
-  }, [scene, results, point, t]);
+  }, [scene, effectiveSearchKey, hasResults]);
 
-  // The pin of the card in hand stands out.
+  // Hover syncs straight to the active pin in the DOM without re-rendering ResultsMap.
   useEffect(() => {
+    if (!scene || !hover) return;
+    const apply = (hoveredId: string | null) => {
+      highlighted.current.activeId = hoveredId;
+      try {
+        scene.markers.highlight([hoveredId, highlighted.current.selectedId]);
+      } catch {
+        scene.markers.clear();
+        queueMicrotask(markMapsAuthFailed);
+      }
+    };
+    apply(hover.get());
+    return hover.subscribe(apply);
+  }, [scene, hover]);
+
+  // Selected pin (or controlled activeId prop) updates highlight without touching camera.
+  useEffect(() => {
+    if (!scene) return;
+    const currentHover = hover ? hover.get() : (activeId ?? null);
+    highlighted.current = { activeId: currentHover, selectedId };
     try {
-      scene?.markers.highlight([activeId, selectedId]);
+      scene.markers.highlight([currentHover, selectedId]);
     } catch {
-      scene?.markers.clear();
+      scene.markers.clear();
       queueMicrotask(markMapsAuthFailed);
     }
-  }, [scene, activeId, selectedId, results]);
+  }, [scene, hover, activeId, selectedId]);
 
   const searchArea = () => {
     if (!scene) return;
