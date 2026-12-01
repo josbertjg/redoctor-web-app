@@ -42,6 +42,7 @@ type WhereFieldProps = {
   /** A place taken in hand: the box resolves its point (and waits for it). */
   onPlacePick: (place: LocationSuggestion) => void;
   words: SearchBarWords;
+  dismissKey?: number | undefined;
   className?: string;
   inputClassName?: string;
   /** Where its list hangs (the box's geometry, SearchBar). */
@@ -62,6 +63,7 @@ export function WhereField({
   onTypedChange,
   onPlacePick,
   words,
+  dismissKey,
   className,
   inputClassName,
   popupClassName,
@@ -102,6 +104,7 @@ export function WhereField({
   const combobox = useCombobox({
     count: options.length,
     root,
+    dismissKey,
     onPick: (index) => {
       const option = options[index];
       if (!option) return;

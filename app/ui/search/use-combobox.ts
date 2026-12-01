@@ -25,11 +25,24 @@ type UseComboboxOptions = {
   onPick: (index: number) => void;
   /** The box and its list: a tap outside closes it. */
   root: RefObject<HTMLElement | null>;
+  /** Incremented by the parent form to close the popup immediately on submit or URL change. */
+  dismissKey?: number | undefined;
 };
 
-export function useCombobox({ count, onPick, root }: UseComboboxOptions) {
+export function useCombobox({
+  count,
+  onPick,
+  root,
+  dismissKey,
+}: UseComboboxOptions) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+  const [lastDismissKey, setLastDismissKey] = useState(dismissKey);
+  if (dismissKey !== lastDismissKey) {
+    setLastDismissKey(dismissKey);
+    if (open) setOpen(false);
+    if (active !== -1) setActive(-1);
+  }
   const listboxId = useId();
   const optionId = useCallback(
     (index: number) => `${listboxId}-${String(index)}`,

@@ -270,8 +270,16 @@ export function SearchBar({
   // A field in use dims the page (SearchShade), from the first use on, in
   // the page's own stacking context when it names one.
   const [engaged, setEngaged] = useState(false);
+  const [dismissKey, setDismissKey] = useState(0);
   const [shadeHost, setShadeHost] = useState<Element | null>(null);
   const suppressEngage = useRef(false);
+  const urlKey = hasUrlQuery ? `${baseKey}|${whereKey}` : null;
+  const [lastUrlKey, setLastUrlKey] = useState(urlKey);
+  if (urlKey !== lastUrlKey) {
+    setLastUrlKey(urlKey);
+    setEngaged(false);
+    setDismissKey((key) => key + 1);
+  }
 
   const engage = () => {
     const box = wrapper.current;
@@ -284,6 +292,7 @@ export function SearchBar({
 
   const disengage = () => {
     setEngaged(false);
+    setDismissKey((key) => key + 1);
     const activeElement = document.activeElement;
     if (
       activeElement instanceof HTMLElement &&
@@ -366,6 +375,7 @@ export function SearchBar({
     criteria: { text: string } | { specialty: SpecialtyRef },
   ) => {
     if (busy) return;
+    disengage();
     setLocating(true);
     let where: SearchLocation;
     try {
@@ -518,10 +528,16 @@ export function SearchBar({
       onKeyDownCapture={(event) => {
         if (event.key === 'Escape') {
           setEngaged(false);
+          setDismissKey((key) => key + 1);
         } else if (
           event.key === 'ArrowDown' ||
           event.key === 'ArrowUp' ||
-          event.key.length === 1
+          (event.key.length === 1 &&
+            event.key !== '\r' &&
+            event.key !== '\n' &&
+            !event.ctrlKey &&
+            !event.metaKey &&
+            !event.altKey)
         ) {
           engage();
         }
@@ -602,6 +618,7 @@ export function SearchBar({
           hint={variant === 'bar' ? words.whatShortHint : words.whatHint}
           describedBy={problem ? problemId : undefined}
           invalid={problem !== null}
+          dismissKey={dismissKey}
           hideLeadingIconOnMobile={variant === 'bar'}
           className={style.field}
           inputClassName={style.input}
@@ -619,6 +636,7 @@ export function SearchBar({
           onTypedChange={setTypedPlace}
           onPlacePick={pickPlace}
           words={words}
+          dismissKey={dismissKey}
           className={cn(style.field, style.where)}
           inputClassName={style.input}
           popupClassName={style.wherePopup}

@@ -73,6 +73,8 @@ type WhatFieldProps = {
   /** The id of the line that says what is wrong, when something is. */
   describedBy?: string | undefined;
   invalid?: boolean;
+  /** Incremented by SearchBar to close the popup synchronously on submit or URL change. */
+  dismissKey?: number | undefined;
   /** Hides the decorative stethoscope icon on phones so compact top bars keep room for text. */
   hideLeadingIconOnMobile?: boolean;
   className?: string;
@@ -104,6 +106,7 @@ export function WhatField({
   hint,
   describedBy,
   invalid = false,
+  dismissKey,
   hideLeadingIconOnMobile = false,
   className,
   inputClassName,
@@ -157,6 +160,7 @@ export function WhatField({
   const combobox = useCombobox({
     count: options.length,
     root,
+    dismissKey,
     onPick: (index) => {
       const option = options[index];
       if (!option) return;

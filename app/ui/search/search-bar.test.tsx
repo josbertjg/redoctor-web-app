@@ -1,7 +1,13 @@
 import { useState } from 'react';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { http, HttpResponse } from 'msw';
@@ -700,5 +706,43 @@ describe('SearchBar', () => {
     expect(
       screen.queryByRole('listbox', { name: 'Sugerencias' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('closes both the suggestions popup and the dark shade on Enter or form submit even when blur fires no focusout', async () => {
+    const user = userEvent.setup();
+    const onSearch = vi.fn();
+    renderWithIntl(
+      <QueryClientProvider client={new QueryClient()}>
+        <Box
+          variant="page"
+          initialQuery={emptySearchQuery}
+          onSearch={onSearch}
+        />
+      </QueryClientProvider>,
+    );
+    const shade = () => document.querySelector('[data-search-shade]');
+
+    await user.click(whatBox());
+    await user.type(whatBox(), 'Medicina');
+    expect(
+      screen.getByRole('listbox', { name: 'Sugerencias' }),
+    ).toBeInTheDocument();
+    expect(shade()).toHaveAttribute('data-open');
+
+    // Headless/background webviews may ignore programmatic blur() or submit
+    // the form without dispatching focusout: React state must close both anyway.
+    vi.spyOn(whatBox(), 'blur').mockImplementation(() => undefined);
+    fireEvent.submit(
+      screen.getByRole('search', { name: 'Buscar especialistas' }),
+    );
+
+    expect(
+      screen.queryByRole('listbox', { name: 'Sugerencias' }),
+    ).not.toBeInTheDocument();
+    expect(whatBox()).toHaveAttribute('aria-expanded', 'false');
+    expect(shade()).not.toHaveAttribute('data-open');
+    await waitFor(() => {
+      expect(onSearch).toHaveBeenCalledOnce();
+    });
   });
 });
