@@ -573,4 +573,39 @@ describe('the profile’s booking', () => {
     );
     expect(container).toBeEmptyDOMElement();
   });
+
+  it('hides day-part pills (Tarde / Noche) that have no available slots', async () => {
+    server.use(
+      http.get(
+        apiUrl('/search/offices/:officeId/slots'),
+        ({ params, request }) => {
+          const officeId = String(params.officeId);
+          const date = new URL(request.url).searchParams.get('date') ?? '';
+          return HttpResponse.json({
+            date,
+            officeId,
+            slots: [
+              { startTime: '08:30', endTime: '09:00', available: true },
+              { startTime: '09:30', endTime: '10:00', available: true },
+              // Afternoon has no slots at all; evening has only a booked slot.
+              { startTime: '18:30', endTime: '19:00', available: false },
+            ],
+          });
+        },
+      ),
+    );
+
+    renderProfileBooking();
+    expect(await freeHour(/^8:30/)).toBeInTheDocument();
+
+    expect(
+      within(panel()).getByRole('radio', { name: 'Mañana' }),
+    ).toBeChecked();
+    expect(
+      within(panel()).queryByRole('radio', { name: 'Tarde' }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(panel()).queryByRole('radio', { name: 'Noche' }),
+    ).not.toBeInTheDocument();
+  });
 });

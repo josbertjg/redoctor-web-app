@@ -231,8 +231,9 @@ function OfficeChoices() {
 }
 
 /**
- * A day's hours by morning, afternoon and evening: the part of the hour in
- * hand, or the first with a free one; the booked hours shown taken.
+ * A day's hours by morning, afternoon and evening: only the parts of the day
+ * with at least one free slot are offered; within a shown part, booked hours
+ * remain marked taken.
  */
 function HourChoices({ day, time }: { day: string; time: string | null }) {
   const t = useTranslations();
@@ -243,15 +244,19 @@ function HourChoices({ day, time }: { day: string; time: string | null }) {
     enabled: agendaShown && day >= today,
   });
   const all = slots.data?.slots ?? [];
-  const firstFreePart =
-    dayParts.find(({ part }) =>
-      all.some((slot) => slot.available && dayPartOf(slot.startTime) === part),
-    )?.part ?? 'morning';
+  const availableParts = dayParts.filter(({ part: option }) =>
+    all.some((slot) => slot.available && dayPartOf(slot.startTime) === option),
+  );
   const [chosenPart, setChosenPart] = useState<DayPart | null>(null);
-  const part = chosenPart ?? (time !== null ? dayPartOf(time) : firstFreePart);
+  const requestedPart = chosenPart ?? (time !== null ? dayPartOf(time) : null);
+  const part =
+    requestedPart !== null &&
+    availableParts.some(({ part: option }) => option === requestedPart)
+      ? requestedPart
+      : (availableParts[0]?.part ?? 'morning');
   const inPart = all.filter((slot) => dayPartOf(slot.startTime) === part);
 
-  if (day < today || (slots.isSuccess && !all.some((slot) => slot.available))) {
+  if (day < today || (slots.isSuccess && availableParts.length === 0)) {
     return (
       <p className="text-body-xxs text-text-secondary">
         {t('no_slots_available')}
@@ -269,13 +274,29 @@ function HourChoices({ day, time }: { day: string; time: string | null }) {
       />
     );
   }
+  if (slots.isPending) {
+    return (
+      <div aria-busy="true" className="flex flex-col gap-5">
+        <div className="grid grid-cols-3 gap-2.5">
+          {Array.from({ length: 3 }, (_, index) => (
+            <Skeleton key={index} className="h-8 rounded-lg touch:h-touch" />
+          ))}
+        </div>
+        <div className={hourGrid}>
+          {Array.from({ length: 5 }, (_, index) => (
+            <Skeleton key={index} className="h-6.5 rounded-md touch:h-touch" />
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-5">
       <fieldset>
         <legend className="sr-only">{t('search.selectASlot')}</legend>
         <div className="grid grid-cols-3 gap-2.5">
-          {dayParts.map(({ part: option, icon }) => (
+          {availableParts.map(({ part: option, icon }) => (
             <label
               key={option}
               className={cn(
@@ -299,32 +320,20 @@ function HourChoices({ day, time }: { day: string; time: string | null }) {
           ))}
         </div>
       </fieldset>
-      {slots.isPending ? (
-        <div aria-busy="true" className={hourGrid}>
-          {Array.from({ length: 5 }, (_, index) => (
-            <Skeleton key={index} className="h-6.5 rounded-md touch:h-touch" />
+      <fieldset>
+        <legend className="sr-only">{t(part)}</legend>
+        <div className={hourGrid}>
+          {inPart.map((slot) => (
+            <HourChip
+              key={slot.startTime}
+              groupName={`${scope}-booking-hour`}
+              slot={slot}
+              chosen={time === slot.startTime.slice(0, 5)}
+              onChoose={chooseTime}
+            />
           ))}
         </div>
-      ) : inPart.length === 0 ? (
-        <p className="text-body-xxs text-text-secondary">
-          {t('no_slots_available')}
-        </p>
-      ) : (
-        <fieldset>
-          <legend className="sr-only">{t(part)}</legend>
-          <div className={hourGrid}>
-            {inPart.map((slot) => (
-              <HourChip
-                key={slot.startTime}
-                groupName={`${scope}-booking-hour`}
-                slot={slot}
-                chosen={time === slot.startTime.slice(0, 5)}
-                onChoose={chooseTime}
-              />
-            ))}
-          </div>
-        </fieldset>
-      )}
+      </fieldset>
     </div>
   );
 }
