@@ -43,11 +43,13 @@ function Box({
   label = 'Buscar especialistas',
   initialQuery,
   initialSpecialtyName,
+  onSearch,
 }: {
   variant?: 'hero' | 'bar' | 'page';
   label?: string;
   initialQuery?: SearchQuery;
   initialSpecialtyName?: string | null;
+  onSearch?: (query: SearchQuery) => void;
 }) {
   const words = useSearchBarWords();
   return (
@@ -59,6 +61,7 @@ function Box({
       topSpecialties={topSpecialties}
       initialQuery={initialQuery}
       initialSpecialtyName={initialSpecialtyName}
+      onSearch={onSearch}
     />
   );
 }
@@ -633,5 +636,69 @@ describe('SearchBar', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('clears the dark shade when Escape is pressed or when an in-place search submits on /search', async () => {
+    const user = userEvent.setup();
+    const onSearch = vi.fn();
+    renderWithIntl(
+      <QueryClientProvider client={new QueryClient()}>
+        <Box
+          variant="page"
+          initialQuery={emptySearchQuery}
+          onSearch={onSearch}
+        />
+      </QueryClientProvider>,
+    );
+    const shade = () => document.querySelector('[data-search-shade]');
+
+    await user.click(whatBox());
+    expect(shade()).toHaveAttribute('data-open');
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(shade()).not.toHaveAttribute('data-open');
+
+    await user.click(whatBox());
+    expect(shade()).toHaveAttribute('data-open');
+    await user.type(whatBox(), 'Medicina');
+    await user.click(screen.getByRole('button', { name: 'Buscar' }));
+
+    await waitFor(() => {
+      expect(onSearch).toHaveBeenCalledOnce();
+    });
+    expect(shade()).not.toHaveAttribute('data-open');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('keeps the empty-criteria validation notice unobstructed by the suggestions popup on /search', async () => {
+    const user = userEvent.setup();
+    renderWithIntl(
+      <QueryClientProvider client={new QueryClient()}>
+        <Box
+          variant="page"
+          initialQuery={{
+            ...emptySearchQuery,
+            location: {
+              kind: 'place',
+              label: 'Caracas',
+              coordinates: { lat: 10.5, lng: -66.91 },
+            },
+          }}
+        />
+      </QueryClientProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Buscar' }));
+
+    expect(
+      screen.getByText(
+        'Debes realizar una búsqueda o seleccionar una especialidad',
+      ),
+    ).not.toHaveAttribute('aria-hidden');
+    expect(whatBox()).toHaveFocus();
+    expect(
+      screen.queryByRole('listbox', { name: 'Sugerencias' }),
+    ).not.toBeInTheDocument();
   });
 });

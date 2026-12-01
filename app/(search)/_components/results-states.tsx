@@ -57,7 +57,11 @@ export function SearchStart({
           headingLevel={1}
           icon={PersonSearch}
           title={t('startTitle')}
-          description={t('startDescription')}
+          description={
+            topSpecialties.length > 0
+              ? t('startDescription')
+              : t('startDescriptionEmpty')
+          }
           action={
             topSpecialties.length > 0 ? (
               <ul className="flex flex-wrap justify-center gap-2">

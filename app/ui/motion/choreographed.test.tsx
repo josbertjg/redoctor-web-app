@@ -13,6 +13,7 @@ import type { AnimationSequence } from 'framer-motion';
  */
 
 let enter: (() => void) | null = null;
+let skipPast: (() => void) | null = null;
 
 class FakeObserver {
   constructor(private readonly callback: IntersectionObserverCallback) {}
@@ -23,9 +24,21 @@ class FakeObserver {
         this as unknown as IntersectionObserver,
       );
     };
+    skipPast = () => {
+      this.callback(
+        [
+          {
+            isIntersecting: false,
+            boundingClientRect: { top: -400, bottom: -100 } as DOMRectReadOnly,
+          } as IntersectionObserverEntry,
+        ],
+        this as unknown as IntersectionObserver,
+      );
+    };
   }
   disconnect() {
     enter = null;
+    skipPast = null;
   }
 }
 
@@ -36,6 +49,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   enter = null;
+  skipPast = null;
 });
 
 const hidden = {
@@ -62,6 +76,26 @@ describe('Choreographed', () => {
 
     act(() => {
       enter?.();
+    });
+    await waitFor(() => {
+      expect(title).toHaveStyle({ opacity: '1' });
+    });
+  });
+
+  it('reveals pieces when a fast scroll jumps past the section above the viewport', async () => {
+    render(
+      <Choreographed hidden={hidden} sequence={sequence}>
+        <h2 data-piece="title">Preguntas frecuentes</h2>
+      </Choreographed>,
+    );
+    const title = screen.getByRole('heading', { name: 'Preguntas frecuentes' });
+
+    await waitFor(() => {
+      expect(title).toHaveStyle({ opacity: '0' });
+    });
+
+    act(() => {
+      skipPast?.();
     });
     await waitFor(() => {
       expect(title).toHaveStyle({ opacity: '1' });

@@ -14,6 +14,8 @@ type SearchShadeProps = {
   host: Element;
   /** A field of the box is in use. */
   open: boolean;
+  /** Leaves the box and hides the shade when the backdrop itself is tapped. */
+  onDismiss?: (() => void) | undefined;
   /** Its height among the page's layers: over the bar, or under it. */
   className?: string;
 };
@@ -30,12 +32,18 @@ export const searchShadeHost = 'data-search-shade-host';
  * it mounted so it can fade out. Fixed to the screen: an ancestor that clips
  * (the landing's `overflow-clip`) never cuts it.
  */
-export function SearchShade({ host, open, className }: SearchShadeProps) {
+export function SearchShade({
+  host,
+  open,
+  onDismiss,
+  className,
+}: SearchShadeProps) {
   return createPortal(
     <div
       aria-hidden="true"
       data-search-shade=""
       data-open={open || undefined}
+      onPointerDown={onDismiss}
       className={cn(
         'pointer-events-none fixed inset-0 bg-black/52 opacity-0 transition-opacity duration-base ease-house data-open:pointer-events-auto data-open:opacity-100',
         className,

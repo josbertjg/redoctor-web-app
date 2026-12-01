@@ -253,9 +253,12 @@ export function WhatField({
             onTextChange(event.target.value);
             combobox.show();
           }}
+          onClick={() => {
+            if (!invalid && (suggesting || hasEmptyOffer)) combobox.show();
+          }}
           onFocus={() => {
             setTouched(true);
-            if (suggesting || hasEmptyOffer) combobox.show();
+            if (!invalid && (suggesting || hasEmptyOffer)) combobox.show();
           }}
           className={cn(
             'min-w-0 flex-1 bg-transparent text-pure-black outline-none placeholder:text-grey-700',
@@ -281,7 +284,9 @@ export function WhatField({
         ) : null}
       </div>
       <SuggestionPopup
-        open={combobox.open && touched && (suggesting || hasEmptyOffer)}
+        open={
+          !invalid && combobox.open && touched && (suggesting || hasEmptyOffer)
+        }
         id={combobox.listboxId}
         label={words.suggestions}
         {...(popupClassName ? { className: popupClassName } : {})}

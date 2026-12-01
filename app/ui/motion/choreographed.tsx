@@ -81,9 +81,11 @@ export function Choreographed({
     const visible =
       Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
     const onScreen = rect.height > 0 && visible / rect.height >= share;
+    const passed = rect.height > 0 && rect.bottom <= 0;
     if (
       reducesMotion ||
       onScreen ||
+      passed ||
       typeof IntersectionObserver === 'undefined'
     )
       return;
@@ -95,7 +97,11 @@ export function Choreographed({
     }
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry?.isIntersecting) return;
+        if (
+          !entry ||
+          (!entry.isIntersecting && entry.boundingClientRect.top >= 0)
+        )
+          return;
         observer.disconnect();
         void animate(stepsInBox(sequence, box));
       },

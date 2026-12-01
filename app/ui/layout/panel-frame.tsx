@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react';
 
+import { cookies } from 'next/headers';
 import Link from 'next/link';
 
 import { getTranslations } from 'next-intl/server';
+
+import { panelHintCookie } from '@/app/lib/auth/session-hint';
 
 import { RequireSession } from '@/app/ui/auth/require-session';
 import { Logo } from '@/app/ui/logo';
@@ -11,6 +14,7 @@ import { FrameTransition } from '@/app/ui/motion/view-transitions';
 import type { ProfileStateLabels } from '@/app/ui/specialists/profile-state-chip';
 
 import { PanelBar } from './panel-bar';
+import { PanelGate } from './panel-gate';
 import { PanelNav } from './panel-nav';
 import { PanelSurface } from './panel-surface';
 
@@ -45,10 +49,12 @@ export async function PanelFrame({
   surface,
   children,
 }: PanelFrameProps) {
-  const [t, status] = await Promise.all([
+  const [t, status, cookieStore] = await Promise.all([
     getTranslations('common'),
     getTranslations('profile.status'),
+    cookies(),
   ]);
+  const panelExpected = cookieStore.get(panelHintCookie)?.value === '1';
   const labels: ProfileStateLabels = {
     active: status('active'),
     underReview: status('waitingAdminReview'),
@@ -65,30 +71,41 @@ export async function PanelFrame({
 
   return (
     <div className="flex flex-1 bg-primary">
-      <aside className="sticky top-0 hidden h-dvh shrink-0 py-11 pl-8 lg:block print:hidden">
-        <div className="flex h-full w-62.5 flex-col gap-9 rounded-xl bg-pure-white px-3 pt-5 pb-6 shadow-md vt-panel-sidebar">
-          <Link
-            href="/"
-            aria-label={t('homeLabel')}
-            className="inline-flex min-h-touch items-center self-start rounded-lg px-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <Logo preload tone="brand" />
-          </Link>
-          <MessagesScope namespaces={['panel']}>
-            <PanelNav orientation="vertical" />
-          </MessagesScope>
-        </div>
-      </aside>
+      <PanelGate panelExpected={panelExpected}>
+        <aside className="sticky top-0 hidden h-dvh shrink-0 py-11 pl-8 lg:block print:hidden">
+          <div className="flex h-full w-62.5 flex-col gap-9 rounded-xl bg-pure-white px-3 pt-5 pb-6 shadow-md vt-panel-sidebar">
+            <Link
+              href="/"
+              aria-label={t('homeLabel')}
+              className="inline-flex min-h-touch items-center self-start rounded-lg px-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <Logo preload tone="brand" />
+            </Link>
+            <MessagesScope namespaces={['panel']}>
+              <PanelNav orientation="vertical" />
+            </MessagesScope>
+          </div>
+        </aside>
+      </PanelGate>
       <div className="relative flex min-w-0 flex-1 flex-col">
         <PanelBar homeLabel={t('homeLabel')} labels={labels} />
-        <MessagesScope namespaces={['panel']}>
-          <PanelNav orientation="horizontal" className="px-gutter lg:hidden" />
-        </MessagesScope>
+        <PanelGate panelExpected={panelExpected}>
+          <MessagesScope namespaces={['panel']}>
+            <PanelNav
+              orientation="horizontal"
+              className="px-gutter lg:hidden"
+            />
+          </MessagesScope>
+        </PanelGate>
         <FrameTransition>
           <main className="flex w-full max-w-panel flex-1 flex-col px-gutter pt-5 pb-16 lg:pt-15 lg:pr-10 lg:pl-11">
             <RequireSession
               facet="specialist"
-              fallback={onSurface(fallback)}
+              fallback={
+                <PanelGate panelExpected={panelExpected}>
+                  {onSurface(fallback)}
+                </PanelGate>
+              }
               stateClassName={stateSurface}
             >
               {onSurface(children)}

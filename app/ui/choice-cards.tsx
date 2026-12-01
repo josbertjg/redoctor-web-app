@@ -28,6 +28,9 @@ type ChoiceCardsProps<Value extends string> = {
   error?: string | undefined;
   /** Two short options side by side (Hombre, Mujer); one per row when they explain themselves. */
   columns?: 1 | 2;
+  /** Keeps the legend in the accessibility tree while hiding it on screen when a parent sheet header already names the group. */
+  hideLegend?: boolean;
+  legendClassName?: string;
   className?: string;
 };
 
@@ -45,6 +48,8 @@ export function ChoiceCards<Value extends string>({
   value,
   error,
   columns = 2,
+  hideLegend = false,
+  legendClassName,
   className,
 }: ChoiceCardsProps<Value>) {
   const errorId = useId();
@@ -54,7 +59,16 @@ export function ChoiceCards<Value extends string>({
       aria-describedby={error ? errorId : undefined}
       className={cn('flex flex-col gap-2', className)}
     >
-      <legend className="mb-2 text-body-xxs font-medium text-text-primary">
+      <legend
+        className={
+          hideLegend
+            ? 'sr-only'
+            : cn(
+                'mb-2 text-body-xxs font-medium text-text-primary',
+                legendClassName,
+              )
+        }
+      >
         {legend}
       </legend>
       <div className={cn('grid gap-3', columns === 2 && 'grid-cols-2')}>

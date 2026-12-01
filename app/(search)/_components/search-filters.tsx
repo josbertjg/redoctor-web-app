@@ -191,6 +191,8 @@ function AvailabilityFields({
   today,
   dayProblem,
   name,
+  hideLegend = false,
+  legendClassName,
 }: {
   choice: AvailabilityChoice;
   onChoice: (choice: AvailabilityChoice) => void;
@@ -199,12 +201,16 @@ function AvailabilityFields({
   today: string;
   dayProblem: string | undefined;
   name: string;
+  hideLegend?: boolean;
+  legendClassName?: string;
 }) {
   const t = useTranslations();
   return (
     <div className="flex flex-col gap-3">
       <ChoiceCards<AvailabilityChoice>
         legend={t('availability')}
+        hideLegend={hideLegend}
+        {...(legendClassName ? { legendClassName } : {})}
         columns={1}
         value={choice}
         options={[
@@ -239,15 +245,21 @@ function DistanceFields({
   choice,
   onChoice,
   name,
+  hideLegend = false,
+  legendClassName,
 }: {
   choice: SearchRadius;
   onChoice: (radius: SearchRadius) => void;
   name: string;
+  hideLegend?: boolean;
+  legendClassName?: string;
 }) {
   const t = useTranslations();
   return (
     <ChoiceCards<string>
       legend={t('distance')}
+      hideLegend={hideLegend}
+      {...(legendClassName ? { legendClassName } : {})}
       columns={1}
       value={String(choice)}
       options={[
@@ -327,6 +339,7 @@ function AvailabilitySheet({
         today={today}
         dayProblem={dayProblem}
         name="availability"
+        hideLegend
       />
     </Sheet>
   );
@@ -368,7 +381,12 @@ function DistanceSheet({
         </Button>
       }
     >
-      <DistanceFields choice={choice} onChoice={setChoice} name="distance" />
+      <DistanceFields
+        choice={choice}
+        onChoice={setChoice}
+        name="distance"
+        hideLegend
+      />
     </Sheet>
   );
 }
@@ -450,27 +468,23 @@ function UnifiedFiltersSheet({
       }
     >
       <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <p className="text-title-sm text-text-primary">{t('availability')}</p>
-          <AvailabilityFields
-            choice={availability}
-            onChoice={setAvailability}
-            day={day}
-            onDay={setDay}
-            today={today}
-            dayProblem={dayProblem}
-            name="unified-availability"
-          />
-        </div>
+        <AvailabilityFields
+          choice={availability}
+          onChoice={setAvailability}
+          day={day}
+          onDay={setDay}
+          today={today}
+          dayProblem={dayProblem}
+          name="unified-availability"
+          legendClassName="text-title-sm"
+        />
         {hasPoint ? (
-          <div className="flex flex-col gap-2">
-            <p className="text-title-sm text-text-primary">{t('distance')}</p>
-            <DistanceFields
-              choice={radius}
-              onChoice={setRadius}
-              name="unified-distance"
-            />
-          </div>
+          <DistanceFields
+            choice={radius}
+            onChoice={setRadius}
+            name="unified-distance"
+            legendClassName="text-title-sm"
+          />
         ) : null}
       </div>
     </Sheet>

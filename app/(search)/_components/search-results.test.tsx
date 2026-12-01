@@ -70,6 +70,7 @@ function renderResults(
     ? null
     : firstPage(),
   featured: FeaturedSpecialists | null = featuredList(),
+  specialties = topSpecialties,
 ) {
   return renderWithPageMessages(
     <QueryClientProvider
@@ -84,7 +85,7 @@ function renderResults(
             catalog.find((item) => item.id === query.specialtyId)?.name ?? null
           }
           initialPage={initialPage}
-          topSpecialties={topSpecialties}
+          topSpecialties={specialties}
           featured={featured}
           today={today}
         />
@@ -160,6 +161,19 @@ describe('SearchResults', () => {
       screen.queryByRole('region', { name: /mejor valorados/i }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Pediatría' })).toBeInTheDocument();
+  });
+
+  it('asks to type in the search bar without mentioning specialty chips when the catalog is empty', () => {
+    renderResults(emptySearchQuery, null, null, []);
+
+    expect(
+      screen.getByText(
+        'Escribe una especialidad o el nombre de un especialista para empezar.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/elige una especialidad/i),
+    ).not.toBeInTheDocument();
   });
 
   it('shows the first page as the server read it: the card, its price, rating, office and days', async () => {
@@ -297,6 +311,8 @@ describe('SearchResults', () => {
 
     await user.click(screen.getByRole('button', { name: /^Filtros/ }));
     const unified = screen.getByRole('dialog', { name: 'Filtros' });
+    expect(within(unified).getAllByText('Disponibilidad')).toHaveLength(1);
+    expect(within(unified).getAllByText('Distancia')).toHaveLength(1);
     await user.click(within(unified).getByRole('radio', { name: '15 km' }));
     await user.click(within(unified).getByRole('button', { name: 'Aplicar' }));
     expect(navigation.push).toHaveBeenLastCalledWith(

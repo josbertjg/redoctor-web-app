@@ -622,6 +622,7 @@
       "distanceAway": "a {distance}",
       "startTitle": "¿Qué especialista buscas?",
       "startDescription": "Escribe una especialidad o el nombre de un especialista, o elige una especialidad para empezar.",
+      "startDescriptionEmpty": "Escribe una especialidad o el nombre de un especialista para empezar.",
       "featuredTitle": "Especialistas mejor valorados",
       "featuredNearYou": "Mejor valorados cerca de ti",
       "featuredNearPlace": "Mejor valorados cerca de {place}",

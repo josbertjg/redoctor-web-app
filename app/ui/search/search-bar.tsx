@@ -147,7 +147,8 @@ const variants: Record<
     button:
       'min-h-touch gap-2 rounded-b-2xl px-4 hover:bg-blue-50 focus-visible:bg-blue-50 sm:-mr-1.5 sm:size-9 sm:shrink-0 sm:rounded-full sm:px-0 sm:hover:scale-110 sm:hover:bg-transparent sm:focus-visible:bg-transparent sm:focus-visible:ring-3 sm:focus-visible:ring-ring/50',
     label: 'sm:sr-only',
-    notice: 'mt-2 px-5',
+    notice:
+      'pointer-events-none absolute top-[calc(100%+0.5rem)] left-0 z-30 rounded-xl bg-pure-white px-4 py-2.5 shadow-lg ring-1 ring-divider max-sm:right-0 sm:w-max sm:max-w-full',
     // Under the search page's bar (z-20).
     shade: 'z-15',
     whatPopup: 'sm:-right-4 sm:-left-4 sm:mt-4',
@@ -270,6 +271,27 @@ export function SearchBar({
   // the page's own stacking context when it names one.
   const [engaged, setEngaged] = useState(false);
   const [shadeHost, setShadeHost] = useState<Element | null>(null);
+  const suppressEngage = useRef(false);
+
+  const engage = () => {
+    const box = wrapper.current;
+    if (!box) return;
+    setEngaged(true);
+    setShadeHost(
+      (host) => host ?? box.closest(`[${searchShadeHost}]`) ?? document.body,
+    );
+  };
+
+  const disengage = () => {
+    setEngaged(false);
+    const activeElement = document.activeElement;
+    if (
+      activeElement instanceof HTMLElement &&
+      wrapper.current?.contains(activeElement)
+    ) {
+      activeElement.blur();
+    }
+  };
 
   const locate = () => {
     pendingPlace.current = null;
@@ -307,6 +329,7 @@ export function SearchBar({
   };
 
   const go = (query: SearchQuery) => {
+    disengage();
     keep(query.location);
     if (onSearch) {
       onSearch(query);
@@ -396,6 +419,7 @@ export function SearchBar({
         void search({ specialty: pick.specialty });
         break;
       case 'specialist':
+        disengage();
         setDraft({ forKey: baseKey, text: pick.name, specialty: null });
         keepActive({ kind: 'text', text: pick.name });
         remember({ kind: 'specialist', id: pick.id, label: pick.name });
@@ -414,7 +438,7 @@ export function SearchBar({
         ? words.locationUnavailable
         : null;
   const notice = problem ?? deviceIssue;
-  const floats = variant === 'bar';
+  const floats = variant === 'bar' || variant === 'page';
   const shownNotice = floats && noticeAway ? null : notice;
 
   // A search arrived at through its URL (a specialty chip, a shared search)
@@ -449,6 +473,7 @@ export function SearchBar({
     const box = wrapper.current;
     if (!box) return;
     const onFocusIn = () => {
+      if (suppressEngage.current) return;
       setEngaged(true);
       setShadeHost(
         (host) => host ?? box.closest(`[${searchShadeHost}]`) ?? document.body,
@@ -490,6 +515,26 @@ export function SearchBar({
       ref={wrapper}
       // The page's layers read it: the hero's block rises over the shade.
       data-engaged={engaged || undefined}
+      onKeyDownCapture={(event) => {
+        if (event.key === 'Escape') {
+          setEngaged(false);
+        } else if (
+          event.key === 'ArrowDown' ||
+          event.key === 'ArrowUp' ||
+          event.key.length === 1
+        ) {
+          engage();
+        }
+      }}
+      onPointerDownCapture={(event) => {
+        if (
+          event.target instanceof Element &&
+          event.target.closest('button[type="submit"]') === null
+        ) {
+          setProblem(null);
+          engage();
+        }
+      }}
       className={cn('relative w-full', style.wrapper, className)}
     >
       <form
@@ -507,9 +552,12 @@ export function SearchBar({
           }
           if (typed === '') {
             setProblem(words.needCriteria);
+            setEngaged(false);
+            suppressEngage.current = true;
             form.current
               ?.querySelector<HTMLInputElement>('input[name="q"]')
               ?.focus();
+            suppressEngage.current = false;
             return;
           }
           setProblem(null);
@@ -598,7 +646,12 @@ export function SearchBar({
         className={style.notice}
       />
       {shadeHost ? (
-        <SearchShade host={shadeHost} open={engaged} className={style.shade} />
+        <SearchShade
+          host={shadeHost}
+          open={engaged}
+          onDismiss={disengage}
+          className={style.shade}
+        />
       ) : null}
     </div>
   );
