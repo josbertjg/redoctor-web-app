@@ -180,7 +180,7 @@ export function SearchResults({
           'mt-5',
           withMap
             ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,40%)] lg:gap-6'
-            : 'mx-auto max-w-content',
+            : 'mx-auto max-w-3xl',
         )}
       >
         <section

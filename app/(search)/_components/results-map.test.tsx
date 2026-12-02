@@ -172,7 +172,12 @@ describe('ResultsMap', () => {
       zIndex: number | undefined;
     }[] = [];
 
+    let mapOptions: google.maps.MapOptions | undefined;
+
     class FakeMap {
+      constructor(_host: HTMLElement, options: google.maps.MapOptions) {
+        mapOptions = options;
+      }
       addListener() {
         return { remove: () => undefined };
       }
@@ -222,6 +227,11 @@ describe('ResultsMap', () => {
           clearInstanceListeners: () => undefined,
         },
         importLibrary: (name: string) => {
+          if (name === 'core') {
+            return Promise.resolve({
+              ControlPosition: { INLINE_END_BLOCK_START: 20 },
+            });
+          }
           if (name === 'maps') return Promise.resolve({ Map: FakeMap });
           if (name === 'marker') {
             return Promise.resolve({
@@ -296,7 +306,8 @@ describe('ResultsMap', () => {
       await Promise.resolve();
     });
 
-    // Initial mount created 2 pins + 1 blue dot and framed bounds once.
+    // Initial mount created 2 pins + 1 blue dot, placed zoom at top-right, and framed bounds once.
+    expect(mapOptions?.zoomControlOptions).toEqual({ position: 20 });
     expect(createdMarkers).toHaveLength(3);
     expect(fitBounds).toHaveBeenCalledTimes(1);
     const rendersAfterReady = mapRenders;

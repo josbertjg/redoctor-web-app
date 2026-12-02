@@ -135,17 +135,23 @@ export function ResultsMap({
     });
     void (async () => {
       try {
-        const [maps, library] = await Promise.all([
+        const [core, maps, library] = await Promise.all([
+          importMapsLibrary('core'),
           importMapsLibrary('maps'),
           importMapsLibrary('marker'),
         ]);
         if (gone.signal.aborted || hasMapsAuthFailed()) return;
+        const zoomPosition = (core as Partial<google.maps.CoreLibrary>)
+          .ControlPosition?.INLINE_END_BLOCK_START;
         const map = new maps.Map(host, {
           mapId: googleMapId(),
           center: venezuelaCenter,
           zoom: 6,
           disableDefaultUI: true,
           zoomControl: true,
+          ...(zoomPosition === undefined
+            ? {}
+            : { zoomControlOptions: { position: zoomPosition } }),
           clickableIcons: false,
           gestureHandling: 'greedy',
         });
@@ -307,10 +313,8 @@ export function ResultsMap({
       ) : null}
       <div
         className={cn(
-          'absolute inset-x-0 top-3 flex justify-center transition-[opacity,translate] duration-base ease-house',
-          moved
-            ? 'opacity-100'
-            : 'pointer-events-none -translate-y-2 opacity-0',
+          'pointer-events-none absolute inset-x-0 top-3 flex justify-center transition-[opacity,translate] duration-base ease-house',
+          moved ? 'opacity-100' : '-translate-y-2 opacity-0',
         )}
       >
         <Button
@@ -319,6 +323,7 @@ export function ResultsMap({
           onClick={searchArea}
           tabIndex={moved ? 0 : -1}
           aria-hidden={!moved}
+          className={moved ? 'pointer-events-auto' : undefined}
         >
           {t('searchThisArea')}
         </Button>

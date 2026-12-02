@@ -111,7 +111,7 @@ export function AvailabilityStrip({
         rel="nofollow"
         className={cn(
           cell,
-          'border border-divider bg-pure-white px-2.5 text-label-md font-semibold whitespace-nowrap text-primary transition-[background-color,border-color] duration-fast ease-house outline-none hover:border-primary hover:bg-info-light focus-visible:ring-3 focus-visible:ring-ring/50',
+          'border border-grey-200 bg-pure-white px-2.5 text-label-md font-semibold whitespace-nowrap text-primary transition-[background-color,border-color] duration-fast ease-house outline-none hover:border-primary hover:bg-info-light focus-visible:ring-3 focus-visible:ring-ring/50',
         )}
       >
         {t('search.web.moreDates')}

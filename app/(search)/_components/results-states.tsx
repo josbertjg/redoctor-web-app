@@ -51,7 +51,7 @@ export function SearchStart({
         ? t('featuredInMapArea')
         : t('featuredNearYou');
   return (
-    <div className="mx-auto flex w-full max-w-content flex-col gap-8 px-gutter pt-6 pb-16 sm:pt-8">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-gutter pt-6 pb-16 sm:pt-8">
       <div className="rounded-2xl bg-pure-white px-4 py-2 shadow-md sm:px-8">
         <EmptyState
           headingLevel={1}
@@ -73,7 +73,7 @@ export function SearchStart({
                           [searchParamNames.specialty]: specialty.id,
                         }),
                       )}
-                      className="inline-flex min-h-touch items-center gap-1.5 rounded-full border border-divider bg-pure-white px-4 text-label-lg text-primary transition-[background-color,border-color] duration-fast ease-house outline-none hover:border-primary hover:bg-info-light focus-visible:ring-3 focus-visible:ring-ring/50"
+                      className="inline-flex min-h-touch items-center gap-1.5 rounded-full border border-grey-200 bg-pure-white px-4 text-label-lg text-primary transition-[background-color,border-color] duration-fast ease-house outline-none hover:border-primary hover:bg-info-light focus-visible:ring-3 focus-visible:ring-ring/50"
                     >
                       <Icon icon={Stethoscope} size={16} />
                       {specialty.name}
