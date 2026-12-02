@@ -21,6 +21,7 @@ import {
   buildInvoice,
   buildInvoiceDetail,
   buildIntent,
+  buildLandingPlans,
   buildPlans,
   buildProrationInvoice,
   buildSavedCoupons,
@@ -598,6 +599,10 @@ export function supportHandler(contact = buildSupportContact()) {
  * test that needs one installs `subscriptionHandler` with `server.use`.
  */
 export const billingHandlers = [
+  http.get(apiUrl('/billing/landing/plans'), () =>
+    HttpResponse.json({ plans: buildLandingPlans() }),
+  ),
+
   http.get(apiUrl('/billing/plans'), ({ request }) =>
     isStranger(request)
       ? unauthorized()

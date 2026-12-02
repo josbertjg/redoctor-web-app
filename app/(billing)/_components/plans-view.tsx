@@ -70,7 +70,9 @@ export function PlansView({
   const list = plans.data ?? [];
   const chosen =
     list.find((plan) => plan.id === chosenId) ??
-    list.find((plan) => plan.slug === preferredSlug) ??
+    list.find(
+      (plan) => plan.slug === preferredSlug || plan.id === preferredSlug,
+    ) ??
     list.find((plan) => plan.id === current?.plan.id) ??
     list[0] ??
     null;

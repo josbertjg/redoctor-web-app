@@ -109,20 +109,6 @@
       "featuresTitle": "Beneficios y características",
       "cta": "Seleccionar plan",
       "featured": "Recomendado",
-      "plans": {
-        "essential": {
-          "name": "Plan Esencial",
-          "description": "Para empezar con tu perfil verificado y un consultorio."
-        },
-        "professional": {
-          "name": "Plan Profesional",
-          "description": "Para una consulta con varios consultorios y más pacientes."
-        },
-        "corporate": {
-          "name": "Plan Corporativo",
-          "description": "Para clínicas y equipos que atienden en varios lugares."
-        }
-      },
       "unavailable": {
         "title": "Los planes no están disponibles ahora mismo",
         "description": "Vuelve en unos minutos."

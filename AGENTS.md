@@ -503,7 +503,8 @@ Every route path is built from one place, `app/lib/routes.ts` (the app has
   facet (2026-10-12); trusting `profiles.*.exists` alone locked patients
   out of `/appointments`.
 - Public endpoints used by SSR: `GET /specialists/{id}/public-profile`,
-  `GET /specialties/tree`, and `GET /search/specialists` (M16: the
+  `GET /specialties/tree`, `GET /billing/landing/plans` (the active plans for
+  the landing, with no session), and `GET /search/specialists` (M16: the
   specialists visible around a point, the first free day first and then
   the nearest, with the nearest office and its next twelve days; it wants
   `lat` and `lng` and one of `search`, `specialtyId`, `name`,
@@ -2512,32 +2513,23 @@ written out in full, or Next.js does not inline it).
   and the two «Comenzar».
   - **The plans** («Elige el plan ideal») are the API's when it answers
     the landing: `GET /billing/plans` read on the server with no session
-    (`app/lib/data/plans.ts`, cached five minutes), the plans on offer
-    the cheapest first, each with its name, its monthly price, its
-    description and what it includes, derived from its limits as the
-    payment derives it (`app/lib/billing/plan-benefits.ts`, in the app's
-    words); the professional plan wears «Recomendado», since the API ranks
-    none; «Seleccionar plan» opens the payment with that plan chosen
-    (`/pay?plan={slug}`), which asks for the session and sends a new
-    account to the sign-up. **Today the API answers that GET to signed-in
-    specialists only** (a 401 without a token, measured 2026-10-14; the
-    OpenAPI says «Audiencia: Especialistas»): until Heyscar opens it, the
-    mockup's plans stand in (`samplePlans`, their benefits derived the
-    same way) and «Seleccionar plan» opens the payment's own list
-    (`/pay?view=plans`); the day it answers, the real plans take their
-    place with no change on the web, and `samplePlans` goes. An instance
-    remembers the refusal ten minutes (the Data Cache keeps only a 200, so
-    a refusal would cost the API one call per visit) and asks once, four
-    seconds at most, with no retries: the landing never waits long for a
-    section it can stand without. Any other failure, or no plan on offer,
-    shows «Los planes no están disponibles ahora mismo» in the section.
+    (`app/lib/data/plans.ts`, `GET /billing/landing/plans` cached five
+    minutes, 2026-12-02; private `/billing/plans` stays for signed-in
+    specialist flows), the plans on offer the cheapest first, each with its
+    name, its monthly price, its description and what it includes, derived
+    from its limits as the payment derives it
+    (`app/lib/billing/plan-benefits.ts`, in the app's words); the
+    professional plan wears «Recomendado», since the API ranks none;
+    «Seleccionar plan» opens the payment with that plan chosen
+    (`/pay?plan={id}`), which asks for the session and sends a new account
+    to the sign-up. Hardcoded `samplePlans` are gone; any failure or 404
+    (while an environment's API has not deployed the endpoint yet) shows
+    «Los planes no están disponibles ahora mismo» and picks up the live
+    plans automatically once the API serves 200.
   - **«Comenzar»** leads where each role starts: a specialist to
     `/sign-in` (a new account goes on to the sign-up, which points
     specialists to the app), a patient to `/search`, since searching needs
     no account (§1).
-  - **To raise with Heyscar:** `GET /billing/plans` without a session
-    (the plans are public: the landing shows them to anyone). The footer's
-    channels wait for the configuration endpoint (REDOC-357), his too.
   - **The copy the web overtook (the owner's calls, 2026-10-14):** the
     roadmap's search and booking cards now say they come in the patients'
     app («Busca especialistas desde la app para pacientes», «Agenda citas

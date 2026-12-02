@@ -1,24 +1,21 @@
 import 'server-only';
 
 import { apiFetch } from '../api/client';
-import { isApiError, type ApiError } from '../api/errors';
 import {
-  offeredPlans,
-  plansResponseSchema,
-  type OfferedPlan,
+  landingPlansResponseSchema,
+  type LandingPlan,
 } from '../schemas/billing';
 
 /*
- * The plans the landing offers (M9, wired 2026-10-14): `GET /billing/plans`
- * read on the server, with no session, for every visitor. Today the API
- * answers it to signed-in specialists only (a 401), so the landing keeps
- * the mockup's plans until Heyscar opens it (AGENTS.md §13); the day it
- * answers, the real plans take their place with no change here.
+ * The public plans the landing offers (M9): `GET /billing/landing/plans`
+ * read on the server, with no session, for every visitor. Private endpoints
+ * (`/billing/plans`, etc.) stay exclusively for authenticated specialist
+ * flows (`/panel/*`, `/pay`).
  *
- * The Data Cache keeps only a 200 (Next's patched fetch), so a refusal
- * would cost the API one call per visit: an instance remembers it for a
- * while instead. One short try, no retries: the landing never waits long
- * for a section it can stand without.
+ * The Data Cache keeps a 200 for five minutes (`plansTag`); a 404 (while an
+ * environment's API has not deployed the route yet) or 429 is never cached,
+ * so the moment the API publishes the endpoint the landing reflects the live
+ * plans automatically without redeploying the web.
  */
 
 export const plansTag = 'plans';
@@ -29,46 +26,27 @@ const PLANS_REVALIDATE_SECONDS = 300;
 /** The landing's wait for the plans: short, once. */
 const PLANS_TIMEOUT_MS = 4000;
 
-/** How long an instance remembers that the API refused, before asking again. */
-const REFUSAL_MEMORY_MS = 10 * 60_000;
-
 export type LandingPlans =
-  /** The plans on offer, the cheapest first. */
-  | { status: 'offered'; plans: OfferedPlan[] }
-  /** The API keeps them for signed-in specialists: the landing shows its own. */
-  | { status: 'private' }
-  /** The API could not answer: the landing says so. */
+  /** The public plans on offer, the cheapest first. */
+  | { status: 'offered'; plans: LandingPlan[] }
+  /** The API could not answer yet: the landing says so cleanly. */
   | { status: 'unavailable' };
 
-let refusedUntil = 0;
-
-const isRefusal = (error: ApiError) =>
-  error.status === 401 || error.status === 403;
-
-/** Forgets a refusal, so the next read asks the API again (tests). */
-export function forgetPlansRefusal(): void {
-  refusedUntil = 0;
-}
-
-export async function getLandingPlans(now = Date.now()): Promise<LandingPlans> {
-  if (now < refusedUntil) return { status: 'private' };
+export async function getLandingPlans(): Promise<LandingPlans> {
   try {
     const { plans } = await apiFetch({
-      path: '/billing/plans',
-      schema: plansResponseSchema,
+      path: '/billing/landing/plans',
+      schema: landingPlansResponseSchema,
       next: { revalidate: PLANS_REVALIDATE_SECONDS, tags: [plansTag] },
       timeoutMs: PLANS_TIMEOUT_MS,
       maxRetries: 0,
-      // Until the API opens the plans, the refusal is its answer, not a fault.
-      expected: isRefusal,
+      // While an environment's API has not deployed the route yet (404) or
+      // rate-limits a burst (429), treat it as expected rather than a crash.
+      expected: (error) => error.status === 404 || error.status === 429,
     });
-    refusedUntil = 0;
-    return { status: 'offered', plans: offeredPlans(plans) };
-  } catch (error) {
-    if (isApiError(error) && isRefusal(error)) {
-      refusedUntil = now + REFUSAL_MEMORY_MS;
-      return { status: 'private' };
-    }
+    const sorted = [...plans].sort((a, b) => a.price.amount - b.price.amount);
+    return { status: 'offered', plans: sorted };
+  } catch {
     return { status: 'unavailable' };
   }
 }

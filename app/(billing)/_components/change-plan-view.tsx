@@ -108,7 +108,10 @@ export function ChangePlanView({
   const tRoot = useTranslations();
   const queryClient = useQueryClient();
   const plans = useQuery(plansQueryOptions(user));
-  const plan = plans.data?.find((offered) => offered.slug === planSlug) ?? null;
+  const plan =
+    plans.data?.find(
+      (offered) => offered.slug === planSlug || offered.id === planSlug,
+    ) ?? null;
   const preview = useQuery({
     ...planChangePreviewQueryOptions(user, plan?.id ?? ''),
     enabled: plan !== null,

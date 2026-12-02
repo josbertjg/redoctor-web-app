@@ -29,10 +29,8 @@ import type { IconComponent } from '@/app/ui/icons';
  * What each section of the landing lists, with its icon or illustration
  * (Figma «LANDING PAGE», middle mockup). The copy lives in es.json under
  * `landing.*`; the keys here point at it. The specialties and the plans
- * come from the API when it answers the landing (the mockup's stand in
- * meanwhile: the chips until the catalog has six, the plans until the API
- * answers them to anyone); the contacts are the mockup's until the
- * configuration endpoint (REDOC-357).
+ * come from the API's public endpoints (`GET /search/specialties/popular`,
+ * `GET /billing/landing/plans`); the contacts come from `/public/support-info`.
  */
 
 /**
@@ -185,42 +183,6 @@ export const roadmapItems: {
     tone: 'blue',
     audience: 'specialist',
     swirl: 'card-1',
-  },
-];
-
-/**
- * The mockup's plans (USD a month), shown while the API answers its plans
- * to signed-in specialists only (AGENTS.md §13): the limits each one is
- * drawn with are the ones its benefits are derived from, as for the API's.
- * They go the day the API answers the landing.
- */
-export const samplePlans: {
-  key: 'essential' | 'professional' | 'corporate';
-  price: number;
-  featured: boolean;
-  maxActiveClinics: number | null;
-  canExportReports: boolean;
-}[] = [
-  {
-    key: 'essential',
-    price: 19.99,
-    featured: false,
-    maxActiveClinics: 1,
-    canExportReports: false,
-  },
-  {
-    key: 'professional',
-    price: 36.99,
-    featured: true,
-    maxActiveClinics: 3,
-    canExportReports: true,
-  },
-  {
-    key: 'corporate',
-    price: 76.99,
-    featured: false,
-    maxActiveClinics: null,
-    canExportReports: true,
   },
 ];
 

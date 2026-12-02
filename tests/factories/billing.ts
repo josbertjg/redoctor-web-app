@@ -5,6 +5,7 @@ import type {
   couponSchema,
   invoiceDetailResponseSchema,
   invoiceSchema,
+  landingPlanSchema,
   paymentIntentSchema,
   paymentMethodSchema,
   planSchema,
@@ -17,6 +18,8 @@ import type { z } from 'zod';
 
 /* As the API sends them: the contract's fields, plus the ones the web drops. */
 export type PlanPayload = z.input<typeof planSchema> & Record<string, unknown>;
+export type LandingPlanPayload = z.input<typeof landingPlanSchema> &
+  Record<string, unknown>;
 export type SubscriptionPayload = z.input<typeof subscriptionSchema> &
   Record<string, unknown>;
 export type InvoicePayload = z.input<typeof invoiceSchema> &
@@ -145,6 +148,29 @@ export function buildPlans(): PlanPayload[] {
       canExportReports: false,
       status: 'ARCHIVED',
       price: null,
+    },
+  ];
+}
+
+/** Public plans returned by `GET /billing/landing/plans` (no session, no slug). */
+export function buildLandingPlans(): LandingPlanPayload[] {
+  return [
+    {
+      id: planIds.essential,
+      name: 'Esencial',
+      description: 'Para empezar con tu perfil verificado y un consultorio',
+      price: usd(2999),
+      maxActiveClinics: 1,
+      canExportReports: false,
+    },
+    {
+      id: planIds.professional,
+      name: 'Profesional',
+      description:
+        'Para especialistas que atienden en más de 1 consultorio y necesitan un mayor control administrativo',
+      price: usd(3999),
+      maxActiveClinics: 3,
+      canExportReports: false,
     },
   ];
 }

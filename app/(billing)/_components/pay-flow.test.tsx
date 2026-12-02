@@ -221,6 +221,20 @@ afterEach(() => {
 });
 
 describe('PayFlow', () => {
+  it('preselects the plan chosen on the public landing by id (?plan={id})', async () => {
+    renderPay(planIds.professional);
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Elige el plan ideal para tu perfil profesional',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('radio', { name: /Profesional/ }),
+    ).toBeChecked();
+  });
+
   it('quotes a plan with a coupon, then takes it and reports a Pago móvil at «Confirmar»', async () => {
     const quotes = recordBodies('/checkout/quote');
     const checkouts = recordBodies('/billing/me/checkout');

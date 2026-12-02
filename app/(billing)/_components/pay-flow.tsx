@@ -105,6 +105,7 @@ function startingView(
   if (
     request.plan !== null &&
     request.plan !== subscription.plan.slug &&
+    request.plan !== subscription.plan.id &&
     canChangePlan(subscription)
   ) {
     return { kind: 'change', planSlug: request.plan, fromPlans: false };

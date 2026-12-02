@@ -63,6 +63,28 @@ export type OfferedPlan = Plan & { price: z.infer<typeof planPriceSchema> };
 
 export const plansResponseSchema = z.object({ plans: z.array(planSchema) });
 
+/**
+ * A plan on the public landing (`GET /billing/landing/plans`): active plans
+ * only, without session-specific metadata, with `price` directly as `Money`
+ * in cents (`{ amount: 2999, currency: 'USD' }`).
+ */
+export const landingPlanSchema = z.object({
+  id: z.string(),
+  slug: z.string().nullish(),
+  name: z.string(),
+  description: z.string().nullish(),
+  price: moneySchema,
+  /** `null` means unlimited, not zero. */
+  maxActiveClinics: z.number().int().nullish(),
+  canExportReports: z.boolean(),
+});
+
+export type LandingPlan = z.infer<typeof landingPlanSchema>;
+
+export const landingPlansResponseSchema = z.object({
+  plans: z.array(landingPlanSchema),
+});
+
 /** The plans on offer, the cheapest first, as the app lists them. */
 export function offeredPlans(plans: readonly Plan[]): OfferedPlan[] {
   return plans

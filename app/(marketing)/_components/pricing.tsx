@@ -25,14 +25,14 @@ import { LabelChip } from './label-chip';
 import { PricingMotion } from './pricing-motion';
 import { accentOnWhite } from './rich';
 import { SectionHeading } from './section-heading';
-import { landingSections, samplePlans } from '../_data/landing-content';
+import { landingSections } from '../_data/landing-content';
 
-/** One plan as the landing shows it, whichever source it came from. */
+/** One plan as the landing shows it (`GET /billing/landing/plans`). */
 type PricingCard = {
   key: string;
   name: string;
   description: string | null;
-  /** Dollars a month: the amount counts up and is written «36,99». */
+  /** Dollars a month: the amount counts up and is written «39,99». */
   price: number;
   featured: boolean;
   benefits: string[];
@@ -40,20 +40,13 @@ type PricingCard = {
 };
 
 /*
- * «Elige el plan ideal» (Figma): three plans in a white container, the
- * recommended one in brand blue with its «Recomendado» tag. The plans are
- * the API's when it answers the landing (app/lib/data/plans.ts): the name,
- * the monthly price, the description and what each one includes, derived
- * from its limits as the payment derives it; the professional plan wears
- * «Recomendado», since the API ranks none; and «Seleccionar plan» opens the
- * payment with that plan chosen. While the API keeps its plans for
- * signed-in specialists, the mockup's stand in and the button opens the
- * payment's own list. The mockup's update of 2026-10-08 (bigger price,
- * words and benefits, the visible tag) is in; its slips are not: the second
- * plan keeps its own name and the price keeps the locale's decimal comma.
- * The pieces carry `data-piece` for their entrance (pricing-motion.tsx):
- * the recommended plan sits above its neighbours, which slide out from
- * behind it, and each amount counts up in its own span.
+ * «Elige el plan ideal» (Figma): the public plans from
+ * `GET /billing/landing/plans` (`app/lib/data/plans.ts`), never hardcoded.
+ * Each card renders the plan's name, monthly USD price, description and
+ * benefits derived from `maxActiveClinics` and `canExportReports`
+ * (`app/lib/billing/plan-benefits.ts`); the professional plan wears
+ * «Recomendado» in brand blue; and «Seleccionar plan» opens `/pay?plan={id}`
+ * with that plan preselected once the specialist signs in.
  */
 export function Pricing({ plans }: { plans: LandingPlans }) {
   const t = useTranslations('landing.pricing');
@@ -67,26 +60,19 @@ export function Pricing({ plans }: { plans: LandingPlans }) {
 
   const cards: PricingCard[] =
     plans.status === 'offered'
-      ? plans.plans.map((plan) => ({
-          key: plan.slug,
-          name: plan.name,
-          description: plan.description ?? null,
-          price: plan.price.amount.amount / 100,
-          featured: planTier(plan.slug) === 'silver',
-          benefits: planBenefits(plan).map(words),
-          href: routes.subscriptionPay(plan.slug),
-        }))
-      : plans.status === 'private'
-        ? samplePlans.map((plan) => ({
-            key: plan.key,
-            name: t(`plans.${plan.key}.name`),
-            description: t(`plans.${plan.key}.description`),
-            price: plan.price,
-            featured: plan.featured,
+      ? plans.plans.map((plan) => {
+          const ref = plan.slug ?? plan.id;
+          return {
+            key: ref,
+            name: plan.name,
+            description: plan.description ?? null,
+            price: plan.price.amount / 100,
+            featured: planTier(plan.slug ?? plan.name) === 'silver',
             benefits: planBenefits(plan).map(words),
-            href: routes.subscriptionPlans(),
-          }))
-        : [];
+            href: routes.subscriptionPay(ref),
+          };
+        })
+      : [];
 
   return (
     <section
@@ -132,7 +118,16 @@ export function Pricing({ plans }: { plans: LandingPlans }) {
                 />
               </div>
             ) : (
-              <ul className="isolate mx-auto mt-12 grid max-w-5xl gap-6 lg:mt-16 lg:grid-cols-3 lg:gap-8">
+              <ul
+                className={cn(
+                  'isolate mx-auto mt-12 grid gap-6 lg:mt-16 lg:gap-8',
+                  cards.length === 1
+                    ? 'max-w-md'
+                    : cards.length === 2
+                      ? 'max-w-3xl lg:grid-cols-2'
+                      : 'max-w-5xl lg:grid-cols-3',
+                )}
+              >
                 {cards.map((card) => {
                   const formattedPrice = format.number(card.price, {
                     minimumFractionDigits: 2,

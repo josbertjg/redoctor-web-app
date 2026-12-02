@@ -3,11 +3,9 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { forgetPlansRefusal } from '@/app/lib/data/plans';
-
-import { buildPlans } from '@/tests/factories/billing';
+import { planIds } from '@/tests/factories/billing';
 import { searchIds } from '@/tests/factories/search';
 import { buildPopularSpecialtiesResponse } from '@/tests/factories/search-highlights';
 import { apiUrl } from '@/tests/msw/api-url';
@@ -51,12 +49,6 @@ const renderHome = async () =>
   );
 
 describe('HomePage', () => {
-  // The API answers the plans to specialists only (MSW's default); the
-  // landing remembers that between reads, so each test starts afresh.
-  beforeEach(() => {
-    forgetPlansRefusal();
-  });
-
   it('renders the landing without accessibility violations', async () => {
     const { container } = await renderHome();
 
@@ -124,58 +116,39 @@ describe('HomePage', () => {
     ).toBeVisible();
   });
 
-  it('keeps the mockup’s plans while the API answers them to specialists only, exposing each full monthly price to screen readers', async () => {
-    await renderHome();
-
-    expect(
-      screen.getByRole('heading', { level: 3, name: 'Plan Profesional' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Recomendado')).toBeInTheDocument();
-    expect(screen.getByText('$ 19,99 al mes')).toHaveClass('sr-only');
-    expect(screen.getByText('$ 36,99 al mes')).toHaveClass('sr-only');
-    expect(screen.getByText('$ 76,99 al mes')).toHaveClass('sr-only');
-    for (const label of screen.getAllByText('al mes')) {
-      expect(label).toHaveAttribute('aria-hidden', 'true');
-    }
-    const buttons = screen.getAllByRole('link', { name: 'Seleccionar plan' });
-    expect(buttons).toHaveLength(3);
-    for (const button of buttons) {
-      expect(button).toHaveAttribute('href', '/pay?view=plans');
-    }
-  });
-
-  it('offers the API’s plans, the professional one recommended, each opening the payment with it chosen', async () => {
-    server.use(
-      http.get(apiUrl('/billing/plans'), () =>
-        HttpResponse.json({ plans: buildPlans() }),
-      ),
-    );
-
+  it('offers the API’s public landing plans, the professional one recommended, each opening /pay with its id chosen and exposing full monthly prices to screen readers', async () => {
     await renderHome();
 
     expect(
       screen.getByRole('heading', { level: 3, name: 'Esencial' }),
     ).toBeInTheDocument();
-    expect(screen.queryByText('Antiguo')).not.toBeInTheDocument();
+    expect(screen.getByText('$ 29,99 al mes')).toHaveClass('sr-only');
+    expect(screen.getByText('$ 39,99 al mes')).toHaveClass('sr-only');
+    for (const label of screen.getAllByText('al mes')) {
+      expect(label).toHaveAttribute('aria-hidden', 'true');
+    }
+
     const professional = screen
       .getByRole('heading', { level: 3, name: 'Profesional' })
       .closest('article');
     if (!professional) throw new Error('The plan has no card');
     expect(professional).toHaveTextContent('Recomendado');
-    expect(professional).toHaveTextContent('30,00');
-    expect(professional).toHaveTextContent('Para consultas en varias sedes.');
+    expect(professional).toHaveTextContent('39,99');
+    expect(professional).toHaveTextContent(
+      'Para especialistas que atienden en más de 1 consultorio y necesitan un mayor control administrativo',
+    );
     expect(professional).toHaveTextContent('Máximo 3 consultorios');
     expect(
       within(professional).getByRole('link', { name: 'Seleccionar plan' }),
-    ).toHaveAttribute('href', '/pay?plan=profesional');
+    ).toHaveAttribute('href', `/pay?plan=${planIds.professional}`);
   });
 
-  it('says so when the plans cannot be read', async () => {
+  it('says so when the plans cannot be read or the route is not yet deployed', async () => {
     server.use(
-      http.get(apiUrl('/billing/plans'), () =>
+      http.get(apiUrl('/billing/landing/plans'), () =>
         HttpResponse.json(
-          { code: 'ERR_9999', message: 'Something broke' },
-          { status: 500 },
+          { code: 'ERR_1004', message: 'Not found' },
+          { status: 404 },
         ),
       ),
     );
