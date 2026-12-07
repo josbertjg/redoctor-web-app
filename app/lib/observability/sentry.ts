@@ -43,6 +43,13 @@ export function initSentry({
     beforeBreadcrumb: (breadcrumb) => scrubBreadcrumb(breadcrumb),
   });
 
+  // Registered first so any buffered early errors carry the signed-in person's
+  // id and role, nothing else (AGENTS.md §11).
+  setPersonReporter((person) => {
+    Sentry.setUser(person ? { id: person.id } : null);
+    Sentry.setTag('role', person?.role);
+  });
+
   setApiErrorReporter((report) => {
     const outcome = [report.kind, report.status, report.code]
       .filter((part) => part !== undefined)
@@ -72,11 +79,5 @@ export function initSentry({
 
   setErrorReporter((error) => {
     Sentry.captureException(error);
-  });
-
-  // The person is their id and role, nothing else (AGENTS.md §11).
-  setPersonReporter((person) => {
-    Sentry.setUser(person ? { id: person.id } : null);
-    Sentry.setTag('role', person?.role);
   });
 }

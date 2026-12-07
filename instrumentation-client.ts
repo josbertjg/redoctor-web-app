@@ -1,3 +1,8 @@
+import {
+  disableEarlyReportBuffer,
+  enableEarlyReportBuffer,
+} from './app/lib/observability/report';
+
 /*
  * Browser-side observability, before the app becomes interactive (Next.js
  * instrumentation-client). Sentry and PostHog exist only when their
@@ -25,11 +30,14 @@ const sentryDsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 const environment = process.env.NEXT_PUBLIC_APP_ENV ?? 'development';
 
 if (sentryDsn) {
+  enableEarlyReportBuffer();
   import('./app/lib/observability/sentry')
     .then(({ initSentry }) => {
       initSentry({ dsn: sentryDsn, environment });
     })
-    .catch(() => undefined);
+    .catch(() => {
+      disableEarlyReportBuffer();
+    });
 }
 
 const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
