@@ -86,9 +86,15 @@ export const appLinkOrigins = [
   'share-profile',
 ] as const;
 
+/** Origins placed on physical office QR codes and specialist social bios. */
+export const campaignLinkOrigins = ['desk-qr', 'door-qr', 'ig-bio'] as const;
+
 /** The API's patient emails use `email-{N}`, N being the email number. */
 export type EmailOrigin = `email-${number}`;
-export type LinkOrigin = (typeof appLinkOrigins)[number] | EmailOrigin;
+export type LinkOrigin =
+  | (typeof appLinkOrigins)[number]
+  | (typeof campaignLinkOrigins)[number]
+  | EmailOrigin;
 
 const emailOriginPattern = /^email-\d{1,3}$/;
 
@@ -98,6 +104,9 @@ export function parseLinkOrigin(
 ): LinkOrigin | undefined {
   if (!value) return undefined;
   if ((appLinkOrigins as readonly string[]).includes(value)) {
+    return value as LinkOrigin;
+  }
+  if ((campaignLinkOrigins as readonly string[]).includes(value)) {
     return value as LinkOrigin;
   }
   return emailOriginPattern.test(value) ? (value as EmailOrigin) : undefined;

@@ -855,7 +855,8 @@ Every shared path renders, besides its content, a way to open the app:
 - Links handed to patients carry `?origin=` with one of:
   `whatsapp-invitation`, `whatsapp-reminder`, `whatsapp-confirm`,
   `whatsapp-admin`, `share-invitation`, `share-admin`, `share-profile`
-  (from the app) and `email-11` … `email-15` (from the API's emails, N = the
+  (from the app), `desk-qr`, `door-qr`, `ig-bio` (from physical office POP
+  QR codes and specialist Instagram bios) and `email-11` … `email-15` (from the API's emails, N = the
   email number). The web reads it **only** to tag the PostHog funnel (link
   opened → signed in → claimed → confirmed), then strips it from canonical
   URLs and from anything it shares. The app ignores it.

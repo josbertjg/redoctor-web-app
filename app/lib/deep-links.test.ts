@@ -108,9 +108,12 @@ describe('isAppOwnedPath', () => {
 });
 
 describe('parseLinkOrigin', () => {
-  it('accepts the origins of the app and of the emails', () => {
+  it('accepts the origins of the app, physical QR/social links and the emails', () => {
     expect(parseLinkOrigin('whatsapp-invitation')).toBe('whatsapp-invitation');
     expect(parseLinkOrigin('share-profile')).toBe('share-profile');
+    expect(parseLinkOrigin('desk-qr')).toBe('desk-qr');
+    expect(parseLinkOrigin('door-qr')).toBe('door-qr');
+    expect(parseLinkOrigin('ig-bio')).toBe('ig-bio');
     expect(parseLinkOrigin('email-12')).toBe('email-12');
   });
 
